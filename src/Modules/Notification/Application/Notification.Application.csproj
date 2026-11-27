@@ -7,4 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Domain\Notification.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UnitTests" />
+  </ItemGroup>
 </Project>
