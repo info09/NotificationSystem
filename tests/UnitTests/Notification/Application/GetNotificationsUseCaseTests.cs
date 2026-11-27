@@ -1,4 +1,3 @@
-using BuildingBlocks.SharedKernel.Repository;
 using Notification.Application.Notifications;
 using Notification.Application.Notifications.GetNotifications;
 using System.Linq.Expressions;
@@ -192,5 +191,10 @@ public sealed class GetNotificationsUseCaseTests
 
         public Task UpdateAsync(DomainNotification entity, CancellationToken cancellationToken = default)
             => throw new NotImplementedException();
+
+        public void Detach(DomainNotification entity)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

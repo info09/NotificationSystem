@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
+using Administration.Infrastructure.Persistence;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Domain;
 using IdentityAccess.Infrastructure.Persistence;
@@ -53,6 +54,7 @@ public sealed class EndUserProfileApiIntegrationTests : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<IntegrationMessagingDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<DeliveryDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>().Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<AdministrationDbContext>().Database.MigrateAsync();
         }
 
         _client = _factory.CreateClient();

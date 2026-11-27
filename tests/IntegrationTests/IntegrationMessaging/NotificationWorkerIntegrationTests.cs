@@ -1,15 +1,11 @@
-using System.Text.Json;
 using Delivery.Application.Abstractions;
 using Delivery.Application.Email;
-using Delivery.Application.InAppNotifications.CreateInAppNotification;
-using Delivery.Infrastructure.Dispatching;
-using Delivery.Infrastructure.Email;
 using Delivery.Infrastructure.Persistence;
 using IntegrationMessaging.Domain;
 using IntegrationMessaging.Infrastructure.Messaging;
 using IntegrationMessaging.Infrastructure.Persistence;
-using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -17,6 +13,7 @@ using Notification.Application.Notifications;
 using Notification.Infrastructure.Persistence;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using System.Text.Json;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 using Worker;
@@ -698,6 +695,11 @@ public sealed class NotificationWorkerIntegrationTests : IAsyncLifetime
         public Task<(IReadOnlyList<DomainNotification> Items, int TotalCount)> GetPagedAsync(NotificationStatus? status, NotificationChannel? channel, DateTime? createdFromUtc, DateTime? createdToUtc, int page, int pageSize, string? scopeRestriction, CancellationToken cancellationToken) => Task.FromResult(((IReadOnlyList<DomainNotification>)Array.Empty<DomainNotification>(), 0));
         public Task<DomainNotification?> GetByIdForScopeAsync(Guid id, string? scopeRestriction, CancellationToken cancellationToken) => Task.FromResult<DomainNotification?>(null);
         public Task<IReadOnlyDictionary<NotificationStatus, int>> GetStatusCountsAsync(string? scopeRestriction, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyDictionary<NotificationStatus, int>>(new Dictionary<NotificationStatus, int>());
+
+        public void Detach(DomainNotification entity)
+        {
+            throw new NotImplementedException();
+        }
     }
 
     private sealed class NoOpNotificationRepository : INotificationRepository
@@ -712,6 +714,11 @@ public sealed class NotificationWorkerIntegrationTests : IAsyncLifetime
         public Task<(IReadOnlyList<DomainNotification> Items, int TotalCount)> GetPagedAsync(NotificationStatus? status, NotificationChannel? channel, DateTime? createdFromUtc, DateTime? createdToUtc, int page, int pageSize, string? scopeRestriction, CancellationToken cancellationToken) => Task.FromResult(((IReadOnlyList<DomainNotification>)Array.Empty<DomainNotification>(), 0));
         public Task<DomainNotification?> GetByIdForScopeAsync(Guid id, string? scopeRestriction, CancellationToken cancellationToken) => Task.FromResult<DomainNotification?>(null);
         public Task<IReadOnlyDictionary<NotificationStatus, int>> GetStatusCountsAsync(string? scopeRestriction, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyDictionary<NotificationStatus, int>>(new Dictionary<NotificationStatus, int>());
+
+        public void Detach(DomainNotification entity)
+        {
+            throw new NotImplementedException();
+        }
     }
 
     private sealed class NoOpNotificationChannelDispatcher : INotificationChannelDispatcher

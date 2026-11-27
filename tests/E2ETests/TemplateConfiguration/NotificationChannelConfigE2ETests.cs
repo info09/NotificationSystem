@@ -1,9 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
+using Administration.Infrastructure.Persistence;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Domain;
 using IdentityAccess.Infrastructure.Persistence;
@@ -15,6 +10,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Notification.Infrastructure.Persistence;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text;
 using TemplateConfiguration.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
@@ -56,7 +57,7 @@ public sealed class NotificationChannelConfigE2ETests : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<DeliveryDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<TemplateConfigurationDbContext>().Database.MigrateAsync();
-            await scope.ServiceProvider.GetRequiredService<Administration.Infrastructure.Persistence.AdministrationDbContext>().Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<AdministrationDbContext>().Database.MigrateAsync();
         }
 
         _client = _factory.CreateClient();

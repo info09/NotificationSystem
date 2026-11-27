@@ -66,4 +66,10 @@ public class RepositoryBase<T> : IRepository<T> where T : Entity.Entity
         _dbSet.Update(entity);
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public void Detach(T entity)
+    {
+        _context.Entry(entity).State = EntityState.Detached;
+    }
 }

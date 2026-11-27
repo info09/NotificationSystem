@@ -83,6 +83,7 @@ public sealed class NotificationChannelDispatcherTests
         public Task<InAppNotification?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Items.FirstOrDefault(x => x.Id == id));
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
         public Task UpdateAsync(InAppNotification entity, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void Detach(InAppNotification entity) { }
         public Task<(IReadOnlyList<InAppNotification> Items, int TotalCount)> GetPagedAsync(string recipientUserId, bool unreadOnly, int page, int pageSize, CancellationToken cancellationToken) => Task.FromResult<(IReadOnlyList<InAppNotification>, int)>((Items, Items.Count));
         public Task<InAppNotification?> GetByIdForRecipientAsync(Guid id, string recipientUserId, CancellationToken cancellationToken) => Task.FromResult(Items.FirstOrDefault(x => x.Id == id && x.RecipientUserId == recipientUserId));
         public Task<int> GetUnreadCountAsync(string recipientUserId, CancellationToken cancellationToken) => Task.FromResult(Items.Count(x => x.RecipientUserId == recipientUserId && x.ReadStatus == ReadStatus.Unread));

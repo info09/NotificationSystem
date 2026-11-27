@@ -26,7 +26,7 @@
 | FR-07 Xử lý nền & concurrency | Đã triển khai; chưa có số đo tải | BackgroundService worker, concurrency cấu hình, competing consumers; Phase 5 | Load/scale test thực tế (NFR-03) |
 | FR-08 Retry lỗi tạm thời | Đã triển khai; chờ regression P12 | Retry tối đa 3 lần, exponential backoff + jitter, phân loại lỗi; Phase 6 | Chạy lại test retry |
 | FR-09 DLQ & Resend | Đã triển khai; chờ regression P12 | DLQ, API/UI resend, resend idempotent, RBAC; Phase 6/9 | Chạy lại test DLQ/resend/e2e UI |
-| FR-10 Idempotency & chống trùng | Đã triển khai; chờ xác nhận ST-P12-09 | `MessageId` inbox unique, idempotency key create, resend idempotent; Phase 3/5/6 | Đại ca xác nhận test pass ST-P12-09 |
+| FR-10 Idempotency & chống trùng | Đã triển khai; chờ xác nhận test | `MessageId` inbox unique, idempotency key create, resend idempotent, in-app unique `(NotificationId, RecipientUserId)` + race handling; Phase 3/5/6, ST-P12-09 | Đại ca xác nhận unit/integration/e2e liên quan |
 | FR-11 Gửi Email Notification | Đã triển khai; chờ regression P12 | SMTP/Mailpit, `EmailProvider`, HTML/plain-text fallback, template render; Phase 7 | Chạy lại test email dispatch |
 | FR-12 Gửi In-app Notification | Đã triển khai; chờ regression P12 | Lưu InApp, pull/polling, unread/read, `ReadStatus`; Phase 7 | Chạy lại test in-app/read |
 | FR-13 Abstraction mở rộng kênh | Đã triển khai | Dispatcher/abstraction kênh; Phase 7 | Chỉ Email/InApp trong MVP |
@@ -79,7 +79,7 @@
 | ST-P12-06 | Chưa tick Done | Chưa xác minh staging theo checklist |
 | ST-P12-07 | Tổng hợp hoàn tất (docs synthesis) | Báo cáo này là deliverable tổng hợp; không có test runtime riêng. Tick Done cần tuân thủ DoD trong `docs/status.md` và xác nhận của Đại ca |
 | ST-P12-08 | Đã hoàn thiện, chờ xác nhận test | Chuẩn hóa `ApiProblemCodes`, fallback ProblemDetails/status code 429, rate-limit response dùng mã chuẩn; chờ Đại ca xác nhận unit/integration/e2e liên quan |
-| ST-P12-09 | Implemented, chờ xác nhận | Idempotency/unique constraint; chờ Đại ca xác nhận test pass |
+| ST-P12-09 | Đã hoàn thiện, chờ xác nhận test | Rà soát unique index/idempotency các luồng tạo/consume/resend/in-app; bổ sung race handling CreateInAppNotification + `Detach` repo base; thêm unit test race in-app; chờ Đại ca xác nhận unit/integration/e2e liên quan |
 
 ## 6. Hạn chế / Rủi ro còn lại
 
@@ -87,7 +87,7 @@
 2. **Coverage chưa đo:** ST-P12-02 chưa có số đo coverage 5 core modules.
 3. **Hiệu năng/scale chưa chứng minh:** NFR-01, NFR-03, các metric latency/throughput/scale chưa có benchmark thực tế.
 4. **Staging chưa xác minh:** ST-P12-06 chưa thực hiện; chưa có smoke/e2e sau deploy staging.
-5. **P12-08/P12-09 chờ xác nhận test:** ProblemDetails đã được chuẩn hóa thêm (ST-P12-08) và Idempotency đã implement (ST-P12-09), nhưng chưa có bằng chứng unit/integration/e2e pass do Đại ca xác nhận.
+5. **P12-08/P12-09 chờ xác nhận test:** ProblemDetails (ST-P12-08) và Idempotency/unique constraint (ST-P12-09) đã được hoàn thiện ở mức code/docs, nhưng chưa có bằng chứng unit/integration/e2e pass do Đại ca xác nhận.
 6. **Bảo mật mức MVP:** Có JWT/RBAC/rate limit/CORS/audit cơ bản; chưa có WAF, secret manager tập trung, TLS/domain staging/prod chốt, SIEM/alerting chuyên dụng.
 7. **Vận hành single-instance:** Uptime/HA production-grade ngoài phạm vi MVP; RTO phụ thuộc quy trình thủ công.
 8. **Exactly-once với provider ngoài:** Không cam kết; hệ thống dựa trên at-least-once + idempotent.

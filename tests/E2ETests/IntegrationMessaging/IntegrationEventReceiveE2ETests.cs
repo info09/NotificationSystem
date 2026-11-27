@@ -1,10 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
-using System.Text.Json;
+using Administration.Infrastructure.Persistence;
 using Delivery.Application.Abstractions;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Domain;
@@ -15,22 +9,28 @@ using IntegrationTests;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Notification.Application.Notifications;
 using Notification.Infrastructure;
 using Notification.Infrastructure.Persistence;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 using TemplateConfiguration.Domain.IntegrationEventRoutes;
 using TemplateConfiguration.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 using Worker;
 using Worker.Outbox;
-using DomainNotification = global::Notification.Domain.Notification;
 
 namespace E2ETests.IntegrationMessaging;
 
@@ -80,7 +80,7 @@ public sealed class IntegrationEventReceiveE2ETests : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<DeliveryDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<TemplateConfigurationDbContext>().Database.MigrateAsync();
-            await scope.ServiceProvider.GetRequiredService<Administration.Infrastructure.Persistence.AdministrationDbContext>().Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<AdministrationDbContext>().Database.MigrateAsync();
 
             var templateConfigurationDbContext = scope.ServiceProvider.GetRequiredService<TemplateConfigurationDbContext>();
             templateConfigurationDbContext.IntegrationEventRoutes.Add(
@@ -154,7 +154,7 @@ public sealed class IntegrationEventReceiveE2ETests : IAsyncLifetime
         Assert.Equal(1, await dbContext.IntegrationEvents.CountAsync(x => x.MessageId == body.messageId));
 
         var notificationDbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
-        var notification = await notificationDbContext.Notifications.SingleAsync(x => x.Recipient.Value == "user@example.com");
+        var notification = await notificationDbContext.Notifications.SingleAsync(x => x.Recipient == new global::Notification.Domain.Recipient("user@example.com"));
         Assert.Equal(global::Notification.Domain.NotificationStatus.Sent, notification.Status);
     }
 

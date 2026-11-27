@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Administration.Infrastructure.Persistence;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Application.UserAccounts;
@@ -51,6 +52,7 @@ public sealed class PasswordResetApiIntegrationTests : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<IntegrationMessagingDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<DeliveryDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>().Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<AdministrationDbContext>().Database.MigrateAsync();
         }
 
         _client = _factory.CreateClient();

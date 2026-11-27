@@ -6,6 +6,7 @@ using Delivery.Application.InAppNotifications.GetInAppNotifications;
 using Delivery.Application.InAppNotifications.GetUnreadInAppNotificationCount;
 using Delivery.Application.InAppNotifications.MarkInAppNotificationAsRead;
 using Delivery.Domain.InAppNotifications;
+using Microsoft.EntityFrameworkCore;
 
 namespace UnitTests.Delivery;
 
@@ -82,6 +83,21 @@ public sealed class InAppNotificationUseCaseTests
     }
 
     [Fact]
+    public async Task Create_WhenSaveHitsUniqueConstraintRace_ReturnsExisting()
+    {
+        var notificationId = Guid.NewGuid();
+        var concurrent = InAppNotification.Create(Guid.NewGuid(), notificationId, "user-1", "A", "B");
+        var repository = new RaceInAppNotificationRepository(concurrent);
+
+        var useCase = new CreateInAppNotificationUseCase(repository);
+        var result = await useCase.HandleAsync(new CreateInAppNotificationCommand(notificationId, "user-1", "A", "B"), CancellationToken.None);
+
+        Assert.Equal(InAppNotificationAppStatus.Ok, result.Status);
+        Assert.Equal(concurrent.Id, result.Value!.Id);
+        Assert.True(repository.DetachCalled);
+    }
+
+    [Fact]
     public async Task MarkAsRead_WhenOwned_SetsReadStatus()
     {
         var repository = new FakeInAppNotificationRepository();
@@ -140,6 +156,8 @@ public sealed class InAppNotificationUseCaseTests
 
         public Task UpdateAsync(InAppNotification entity, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
+        public void Detach(InAppNotification entity) { }
+
         public Task<(IReadOnlyList<InAppNotification> Items, int TotalCount)> GetPagedAsync(string recipientUserId, bool unreadOnly, int page, int pageSize, CancellationToken cancellationToken)
         {
             var query = Items.Where(x => x.RecipientUserId == recipientUserId);
@@ -164,5 +182,59 @@ public sealed class InAppNotificationUseCaseTests
 
         public Task<InAppNotification?> GetTrackedByIdForRecipientAsync(Guid id, string recipientUserId, CancellationToken cancellationToken)
             => Task.FromResult(Items.FirstOrDefault(x => x.Id == id && x.RecipientUserId == recipientUserId));
+    }
+
+    private sealed class RaceInAppNotificationRepository : IInAppNotificationRepository
+    {
+        private readonly InAppNotification _concurrent;
+        private bool _throwOnSave = true;
+
+        public RaceInAppNotificationRepository(InAppNotification concurrent)
+        {
+            _concurrent = concurrent;
+        }
+
+        public bool DetachCalled { get; private set; }
+
+        public Task<InAppNotification> AddAsync(InAppNotification entity, CancellationToken cancellationToken = default) => Task.FromResult(entity);
+
+        public Task DeleteAsync(InAppNotification entity, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task<IEnumerable<InAppNotification>> FindAsync(System.Linq.Expressions.Expression<Func<InAppNotification, bool>> predicate, CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<InAppNotification>>([]);
+
+        public Task<IEnumerable<InAppNotification>> GetAllAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<InAppNotification>>([]);
+
+        public Task<InAppNotification?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<InAppNotification?>(null);
+
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            if (_throwOnSave)
+            {
+                _throwOnSave = false;
+                throw new DbUpdateException("Simulated unique constraint violation.");
+            }
+
+            return Task.FromResult(0);
+        }
+
+        public Task UpdateAsync(InAppNotification entity, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public void Detach(InAppNotification entity) => DetachCalled = true;
+
+        public Task<(IReadOnlyList<InAppNotification> Items, int TotalCount)> GetPagedAsync(string recipientUserId, bool unreadOnly, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult<(IReadOnlyList<InAppNotification>, int)>(([], 0));
+
+        public Task<InAppNotification?> GetByIdForRecipientAsync(Guid id, string recipientUserId, CancellationToken cancellationToken)
+            => Task.FromResult<InAppNotification?>(null);
+
+        public Task<int> GetUnreadCountAsync(string recipientUserId, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<InAppNotification?> FindByNotificationAndRecipientAsync(Guid notificationId, string recipientUserId, CancellationToken cancellationToken)
+            => Task.FromResult<InAppNotification?>(_throwOnSave ? null : _concurrent);
+
+        public Task<InAppNotification?> GetTrackedByIdForRecipientAsync(Guid id, string recipientUserId, CancellationToken cancellationToken)
+            => Task.FromResult<InAppNotification?>(null);
     }
 }

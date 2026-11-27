@@ -129,5 +129,10 @@ public sealed class GetNotificationByIdUseCaseTests
 
         public Task UpdateAsync(DomainNotification entity, CancellationToken cancellationToken = default)
             => throw new NotImplementedException();
+
+        public void Detach(DomainNotification entity)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

@@ -1,5 +1,6 @@
 using Delivery.Application.Abstractions;
 using Delivery.Domain.InAppNotifications;
+using Microsoft.EntityFrameworkCore;
 
 namespace Delivery.Application.InAppNotifications.CreateInAppNotification;
 
@@ -62,8 +63,21 @@ public sealed class CreateInAppNotificationUseCase
             command.Content);
 
         await _repository.AddAsync(entity, cancellationToken);
-        await _repository.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _repository.SaveChangesAsync(cancellationToken);
+            return InAppNotificationAppResult<InAppNotificationResponseDto>.Created(InAppNotificationMapper.ToResponse(entity));
+        }
+        catch (DbUpdateException)
+        {
+            _repository.Detach(entity);
+            var concurrent = await _repository.FindByNotificationAndRecipientAsync(command.NotificationId, recipientUserId, cancellationToken);
+            if (concurrent is not null)
+            {
+                return InAppNotificationAppResult<InAppNotificationResponseDto>.Ok(InAppNotificationMapper.ToResponse(concurrent));
+            }
 
-        return InAppNotificationAppResult<InAppNotificationResponseDto>.Created(InAppNotificationMapper.ToResponse(entity));
+            throw;
+        }
     }
 }

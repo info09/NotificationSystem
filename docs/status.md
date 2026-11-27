@@ -176,7 +176,7 @@
   - [ ] **ST-P12-06** — Xác minh deploy staging theo checklist (pre-check → build → migrate → deploy → smoke test/e2e) và ghi nhận kết quả.
   - [x] **ST-P12-07** — Tổng hợp kết quả xác nhận FR/NFR/metric MVP, cập nhật hạn chế/rủi ro còn lại; **deploy production chỉ thực hiện khi có xác nhận rõ ràng từ người dùng trong cùng phiên**. (Docs synthesis; không có test runtime riêng. Chưa có xác nhận deploy production trong phiên.)
   - [x] **ST-P12-08** — Chuẩn hóa `ProblemDetails`, mã lỗi nghiệp vụ và hợp đồng lỗi cho các endpoint chính (đã bổ sung chuẩn hóa `ApiProblemCodes`/rate-limit code, fallback ProblemDetails dùng constant; chờ Đại ca xác nhận unit/integration/e2e liên quan).
-  - [ ] **ST-P12-09** — Rà soát và hoàn thiện `Idempotency`/unique constraint xuyên suốt luồng (tạo, consume, resend, in-app) theo NFR-02 (đã implement: xác nhận unique index, bổ sung race handling CreateInAppNotification + Detach repo, thêm unit test race in-app; chờ Đại ca xác nhận test pass).
+  - [x] **ST-P12-09** — Rà soát và hoàn thiện `Idempotency`/unique constraint xuyên suốt luồng (tạo, consume, resend, in-app) theo NFR-02 (xác nhận unique index; bổ sung race handling CreateInAppNotification + `Detach` repo base; thêm unit test race in-app; chờ Đại ca xác nhận unit/integration/e2e liên quan).
 
 ### Phase 13 — Quản lý user & credential (`IdentityAccess`, `EndUser`)
 - **Mục tiêu:** Cung cấp quản lý tài khoản/vai trò/credential trong app (sẵn sàng tích hợp IdP sau), phát `JwtBearer` cho đăng nhập và `IntegrationClient` (client credentials), luồng tự đặt lại mật khẩu, và quản lý hồ sơ `EndUser` nhận in-app theo thiết kế `docs/design-user-management.md`.
@@ -197,9 +197,9 @@
 - **Phase đang làm:** Phase 12 — Hardening, kiểm thử hiệu năng/tải & quy trình deploy staging/production.
 - **Story đang làm:** (không có).
 - **Story tiếp theo đề xuất:** **ST-P12-01** — Hoàn thiện và chuẩn hóa bộ integration tests luồng chính (outbox/inbox/retry/DLQ/idempotency, `Email`/`InAppNotification`) theo `docs/conventions.md`.
-- **Chờ xác nhận test pass:** **ST-P12-09** (Idempotency/unique constraint).
+- **Chờ xác nhận test pass:** (không có).
 - **Tạm hoãn song song:** Không có.
-- **Cập nhật lần cuối:** 2026-11-27 — Hoàn tất ST-P12-08: chuẩn hóa `ApiProblemCodes` (bổ sung `rate_limit_exceeded`), fallback ProblemDetails dùng constant, rate-limit response dùng `ApiProblemCodes`. **Chờ Đại ca xác nhận unit/integration/e2e liên quan; chưa có xác nhận deploy production rõ ràng trong phiên.**
+- **Cập nhật lần cuối:** 2026-11-27 — Hoàn tất ST-P12-09: rà soát idempotency/unique constraint các luồng tạo/consume/resend/in-app; bổ sung race handling `CreateInAppNotification` + `Detach` ở repository base; thêm unit test race in-app. **Chờ Đại ca xác nhận unit/integration/e2e liên quan; chưa có xác nhận deploy production rõ ràng trong phiên.**
 
 ## 4. Deferred Work
 

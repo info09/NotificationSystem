@@ -59,4 +59,10 @@ public interface IRepository<T> where T : Entity.Entity
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Số bản ghi bị ảnh hưởng.</returns>
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gỡ thực thể khỏi bộ theo dõi thay đổi của ngữ cảnh dữ liệu.
+    /// </summary>
+    /// <param name="entity">Thực thể cần gỡ theo dõi.</param>
+    void Detach(T entity);
 }
