@@ -1,4 +1,5 @@
 using BuildingBlocks.SharedKernel.Api;
+using BuildingBlocks.SharedKernel.Auditing;
 using BuildingBlocks.SharedKernel.Constants;
 using IdentityAccess.Application;
 using IdentityAccess.Application.EndUserProfiles;
@@ -54,19 +55,23 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
 
         endpoints.MapPost("/api/auth/client-credentials/token", HandleIssueClientCredentialsTokenAsync)
             .WithTags("IdentityAccess")
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting("auth-strict");
 
         endpoints.MapPost("/api/auth/login", HandleLoginAsync)
             .WithTags("IdentityAccess")
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting("auth-strict");
 
         endpoints.MapPost("/api/auth/password-reset/request", HandleRequestPasswordResetAsync)
             .WithTags("IdentityAccess")
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting("auth-strict");
 
         endpoints.MapPost("/api/auth/password-reset/confirm", HandleConfirmPasswordResetAsync)
             .WithTags("IdentityAccess")
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting("auth-strict");
 
         return endpoints;
     }
@@ -113,18 +118,27 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
     /// Xử lý yêu cầu tạo Tài khoản người dùng.
     /// </summary>
     /// <param name="request">Yêu cầu tạo tài khoản.</param>
+    /// <param name="user">Thông tin người dùng hiện tại.</param>
     /// <param name="useCase">Use case tạo tài khoản.</param>
+    /// <param name="auditLogRecorder">Bộ ghi Nhật ký kiểm toán.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả HTTP.</returns>
     private static async Task<IResult> HandleCreateUserAccountAsync(
         CreateUserAccountRequest? request,
+        ClaimsPrincipal user,
         CreateUserAccountUseCase useCase,
+        IAuditLogRecorder auditLogRecorder,
         CancellationToken cancellationToken)
     {
         var appRequest = request is null
             ? null
             : new CreateUserAccountAppRequest(request.UserName, request.Email, request.DisplayName, request.Role, request.Password);
         var result = await useCase.HandleAsync(appRequest, cancellationToken);
+        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created && result.Value is not null)
+        {
+            await RecordAuditAsync(auditLogRecorder, user, "CreateUserAccount", "UserAccount", result.Value.Id.ToString(), "Success", cancellationToken);
+        }
+
         return ToHttpResult(result, value => $"/api/admin/users/{value.Id}");
     }
 
@@ -133,19 +147,28 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
     /// </summary>
     /// <param name="id">Mã định danh tài khoản.</param>
     /// <param name="request">Yêu cầu cập nhật.</param>
+    /// <param name="user">Thông tin người dùng hiện tại.</param>
     /// <param name="useCase">Use case cập nhật tài khoản.</param>
+    /// <param name="auditLogRecorder">Bộ ghi Nhật ký kiểm toán.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả HTTP.</returns>
     private static async Task<IResult> HandleUpdateUserAccountAsync(
         Guid id,
         UpdateUserAccountRequest? request,
+        ClaimsPrincipal user,
         UpdateUserAccountUseCase useCase,
+        IAuditLogRecorder auditLogRecorder,
         CancellationToken cancellationToken)
     {
         var appRequest = request is null
             ? null
             : new UpdateUserAccountAppRequest(request.UserName, request.Email, request.DisplayName, request.Role, request.Password);
         var result = await useCase.HandleAsync(id, appRequest, cancellationToken);
+        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created)
+        {
+            await RecordAuditAsync(auditLogRecorder, user, "UpdateUserAccount", "UserAccount", id.ToString(), "Success", cancellationToken);
+        }
+
         return ToHttpResult(result);
     }
 
@@ -161,9 +184,15 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
         Guid id,
         ClaimsPrincipal user,
         LockUserAccountUseCase useCase,
+        IAuditLogRecorder auditLogRecorder,
         CancellationToken cancellationToken)
     {
         var result = await useCase.HandleAsync(id, CreateCallerContext(user), cancellationToken);
+        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created)
+        {
+            await RecordAuditAsync(auditLogRecorder, user, "LockUserAccount", "UserAccount", id.ToString(), "Success", cancellationToken);
+        }
+
         return ToHttpResult(result);
     }
 
@@ -171,15 +200,24 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
     /// Xử lý yêu cầu mở khóa Tài khoản người dùng.
     /// </summary>
     /// <param name="id">Mã định danh tài khoản.</param>
+    /// <param name="user">Thông tin người dùng hiện tại.</param>
     /// <param name="useCase">Use case mở khóa tài khoản.</param>
+    /// <param name="auditLogRecorder">Bộ ghi Nhật ký kiểm toán.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả HTTP.</returns>
     private static async Task<IResult> HandleUnlockUserAccountAsync(
         Guid id,
+        ClaimsPrincipal user,
         UnlockUserAccountUseCase useCase,
+        IAuditLogRecorder auditLogRecorder,
         CancellationToken cancellationToken)
     {
         var result = await useCase.HandleAsync(id, cancellationToken);
+        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created)
+        {
+            await RecordAuditAsync(auditLogRecorder, user, "UnlockUserAccount", "UserAccount", id.ToString(), "Success", cancellationToken);
+        }
+
         return ToHttpResult(result);
     }
 
@@ -195,9 +233,15 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
         Guid id,
         ClaimsPrincipal user,
         DeleteUserAccountUseCase useCase,
+        IAuditLogRecorder auditLogRecorder,
         CancellationToken cancellationToken)
     {
         var result = await useCase.HandleAsync(id, CreateCallerContext(user), cancellationToken);
+        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created)
+        {
+            await RecordAuditAsync(auditLogRecorder, user, "DeleteUserAccount", "UserAccount", id.ToString(), "Success", cancellationToken);
+        }
+
         return ToHttpResult(result);
     }
 
@@ -222,19 +266,28 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
     /// </summary>
     /// <param name="id">Mã định danh tài khoản.</param>
     /// <param name="request">Yêu cầu tạo credential.</param>
+    /// <param name="user">Thông tin người dùng hiện tại.</param>
     /// <param name="useCase">Use case tạo credential.</param>
+    /// <param name="auditLogRecorder">Bộ ghi Nhật ký kiểm toán.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả HTTP.</returns>
     private static async Task<IResult> HandleCreateCredentialAsync(
         Guid id,
         CreateIntegrationClientCredentialRequest? request,
+        ClaimsPrincipal user,
         CreateIntegrationClientCredentialUseCase useCase,
+        IAuditLogRecorder auditLogRecorder,
         CancellationToken cancellationToken)
     {
         var appRequest = request is null
             ? new CreateIntegrationClientCredentialAppRequest(null, null)
             : new CreateIntegrationClientCredentialAppRequest(request.ClientId, request.ExpiresAtUtc);
         var result = await useCase.HandleAsync(id, appRequest, cancellationToken);
+        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created && result.Value is not null)
+        {
+            await RecordAuditAsync(auditLogRecorder, user, "CreateIntegrationClientCredential", "IntegrationClientCredential", result.Value.Credential.Id.ToString(), "Success", cancellationToken);
+        }
+
         return ToHttpResult(result, value => $"/api/admin/users/{id}/credentials/{value.Credential.Id}");
     }
 
@@ -243,16 +296,25 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
     /// </summary>
     /// <param name="id">Mã định danh tài khoản.</param>
     /// <param name="credentialId">Mã định danh credential.</param>
+    /// <param name="user">Thông tin người dùng hiện tại.</param>
     /// <param name="useCase">Use case xoay secret.</param>
+    /// <param name="auditLogRecorder">Bộ ghi Nhật ký kiểm toán.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả HTTP.</returns>
     private static async Task<IResult> HandleRotateCredentialAsync(
         Guid id,
         Guid credentialId,
+        ClaimsPrincipal user,
         RotateIntegrationClientCredentialUseCase useCase,
+        IAuditLogRecorder auditLogRecorder,
         CancellationToken cancellationToken)
     {
         var result = await useCase.HandleAsync(id, credentialId, cancellationToken);
+        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created)
+        {
+            await RecordAuditAsync(auditLogRecorder, user, "RotateIntegrationClientCredential", "IntegrationClientCredential", credentialId.ToString(), "Success", cancellationToken);
+        }
+
         return ToHttpResult(result);
     }
 
@@ -261,16 +323,25 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
     /// </summary>
     /// <param name="id">Mã định danh tài khoản.</param>
     /// <param name="credentialId">Mã định danh credential.</param>
+    /// <param name="user">Thông tin người dùng hiện tại.</param>
     /// <param name="useCase">Use case vô hiệu hóa credential.</param>
+    /// <param name="auditLogRecorder">Bộ ghi Nhật ký kiểm toán.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả HTTP.</returns>
     private static async Task<IResult> HandleRevokeCredentialAsync(
         Guid id,
         Guid credentialId,
+        ClaimsPrincipal user,
         RevokeIntegrationClientCredentialUseCase useCase,
+        IAuditLogRecorder auditLogRecorder,
         CancellationToken cancellationToken)
     {
         var result = await useCase.HandleAsync(id, credentialId, cancellationToken);
+        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created)
+        {
+            await RecordAuditAsync(auditLogRecorder, user, "RevokeIntegrationClientCredential", "IntegrationClientCredential", credentialId.ToString(), "Success", cancellationToken);
+        }
+
         return ToHttpResult(result);
     }
 
@@ -492,6 +563,23 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         return new IdentityAccessCallerContext(subject, roles);
+    }
+
+    private static async Task RecordAuditAsync(
+        IAuditLogRecorder auditLogRecorder,
+        ClaimsPrincipal user,
+        string action,
+        string targetType,
+        string targetId,
+        string result,
+        CancellationToken cancellationToken)
+    {
+        var actorUserId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub") ?? "unknown";
+        var actorRole = user.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value ?? string.Empty;
+
+        await auditLogRecorder.RecordAsync(
+            new AuditLogEntry(actorUserId, actorRole, action, targetType, targetId, result),
+            cancellationToken);
     }
 
     /// <summary>

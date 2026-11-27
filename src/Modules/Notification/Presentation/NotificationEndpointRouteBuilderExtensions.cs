@@ -30,7 +30,8 @@ public static class NotificationEndpointRouteBuilderExtensions
 
         endpoints.MapPost("/api/notifications", HandleCreateNotificationAsync)
             .WithTags("Notification")
-            .RequireAuthorization(RbacPolicies.IntegrationClient);
+            .RequireAuthorization(RbacPolicies.IntegrationClient)
+            .RequireRateLimiting("ingest");
 
         endpoints.MapGet("/api/notifications", HandleGetNotificationsAsync)
             .WithTags("Notification")

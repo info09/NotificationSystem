@@ -11,9 +11,9 @@ using IntegrationMessaging.Presentation;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Notification.Infrastructure.Persistence;
 using Notification.Presentation;
-using TemplateConfiguration.Presentation;
 using Scalar.AspNetCore;
 using Serilog;
+using TemplateConfiguration.Presentation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,8 +60,10 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
 
+app.UseCors("DefaultCors");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/", () => Results.Ok(new { service = "NotificationSystem.Api", status = "running" }))
     .AllowAnonymous();

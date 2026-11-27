@@ -25,7 +25,8 @@ public static class IntegrationMessagingEndpointRouteBuilderExtensions
 
         endpoints.MapPost("/api/integration-events", HandleReceiveIntegrationEventAsync)
             .WithTags("IntegrationMessaging")
-            .RequireAuthorization(RbacPolicies.IntegrationClient);
+            .RequireAuthorization(RbacPolicies.IntegrationClient)
+            .RequireRateLimiting("ingest");
 
         return endpoints;
     }
