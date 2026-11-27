@@ -279,6 +279,61 @@ public sealed class NotificationWorkerIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task HandleMessageAsync_WithEmailNotificationAndRealDeliveryDispatch_RecordsDeliveryAttemptAndLogAndUpdatesStatusToSent()
+    {
+        var options = CreateRabbitMqOptions();
+        await new RabbitMqTopologyInitializer(options).InitializeAsync();
+        await using var integrationDbContext = CreateDbContext();
+        await integrationDbContext.Database.MigrateAsync();
+        await using var notificationDbContext = CreateNotificationDbContext();
+        await notificationDbContext.Database.MigrateAsync();
+        await using (var deliveryDbContext = CreateDeliveryDbContext())
+        {
+            await deliveryDbContext.Database.MigrateAsync();
+        }
+
+        var notification = DomainNotification.Create(
+            Guid.NewGuid(),
+            new global::Notification.Domain.Recipient("user@example.com"),
+            NotificationChannel.Email,
+            "Xin chao email",
+            null,
+            "scope-email-real",
+            "key-email-real",
+            DateTime.UtcNow);
+        notificationDbContext.Notifications.Add(notification);
+        await notificationDbContext.SaveChangesAsync();
+
+        var messageId = Guid.NewGuid();
+        await PublishTestMessageAsync(options.Value, RabbitMqTopologyNames.EmailQueue, "notification.email.created", messageId, notification.Id);
+
+        var (connection, channel, ea) = await GetDeliveryEventArgsAsync(options.Value, RabbitMqTopologyNames.EmailQueue);
+        await using var _ = connection;
+        await using var __ = channel;
+
+        var worker = CreateWorkerWithRealDeliveryDispatch(options);
+        await worker.HandleMessageAsync(channel, ea, CancellationToken.None);
+
+        await using var verifyNotificationDbContext = CreateNotificationDbContext();
+        var persisted = await verifyNotificationDbContext.Notifications.AsNoTracking().SingleAsync(x => x.Id == notification.Id);
+        Assert.Equal(NotificationStatus.Sent, persisted.Status);
+
+        await using var verifyDeliveryDbContext = CreateDeliveryDbContext();
+        var attempt = await verifyDeliveryDbContext.DeliveryAttempts.AsNoTracking()
+            .SingleAsync(x => x.NotificationId == notification.Id);
+        Assert.Equal(1, attempt.AttemptNumber);
+        Assert.Equal(global::Delivery.Domain.DeliveryLogs.DeliveryAttemptResult.Success, attempt.Result);
+        Assert.Equal("Email", attempt.Channel);
+        Assert.Equal(messageId.ToString(), attempt.CorrelationId);
+
+        var log = await verifyDeliveryDbContext.NotificationDeliveryLogs.AsNoTracking()
+            .SingleAsync(x => x.NotificationId == notification.Id && x.Channel == "Email");
+        Assert.Equal(global::Delivery.Domain.DeliveryLogs.DeliveryAttemptResult.Success, log.Result);
+        Assert.Equal(0, log.RetryCount);
+        Assert.Equal(messageId.ToString(), log.CorrelationId);
+    }
+
+    [Fact]
     public async Task HandleMessageAsync_WhenDispatchFails_RecordsFailedDeliveryAttempt()
     {
         var options = CreateRabbitMqOptions();
