@@ -5,6 +5,7 @@ using BuildingBlocks.Observability;
 using BuildingBlocks.Observability.Correlation;
 using BuildingBlocks.Observability.Logging;
 using BuildingBlocks.Observability.OpenTelemetry;
+using BuildingBlocks.SharedKernel.Api;
 using Delivery.Presentation;
 using IdentityAccess.Presentation;
 using IntegrationMessaging.Presentation;
@@ -37,12 +38,13 @@ builder.Services.AddProblemDetails(options =>
         {
             context.ProblemDetails.Extensions["code"] = context.ProblemDetails.Status switch
             {
-                StatusCodes.Status400BadRequest => "validation_error",
-                StatusCodes.Status401Unauthorized => "unauthorized",
-                StatusCodes.Status403Forbidden => "forbidden",
-                StatusCodes.Status404NotFound => "not_found",
-                StatusCodes.Status409Conflict => "conflict",
-                _ => "unexpected_error"
+                StatusCodes.Status400BadRequest => ApiProblemCodes.ValidationError,
+                StatusCodes.Status401Unauthorized => ApiProblemCodes.Unauthorized,
+                StatusCodes.Status403Forbidden => ApiProblemCodes.Forbidden,
+                StatusCodes.Status404NotFound => ApiProblemCodes.NotFound,
+                StatusCodes.Status409Conflict => ApiProblemCodes.Conflict,
+                StatusCodes.Status429TooManyRequests => ApiProblemCodes.RateLimitExceeded,
+                _ => ApiProblemCodes.UnexpectedError
             };
         }
     };

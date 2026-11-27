@@ -34,4 +34,9 @@ public static class ApiProblemCodes
     /// Mã lỗi cho lỗi hệ thống không mong đợi.
     /// </summary>
     public const string UnexpectedError = "unexpected_error";
+
+    /// <summary>
+    /// Mã lỗi cho yêu cầu bị giới hạn tần suất.
+    /// </summary>
+    public const string RateLimitExceeded = "rate_limit_exceeded";
 }

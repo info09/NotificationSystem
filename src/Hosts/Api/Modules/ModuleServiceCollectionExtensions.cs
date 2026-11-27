@@ -2,6 +2,7 @@
 using Administration.Presentation;
 using Api.Modules.Dashboard;
 using BuildingBlocks.Observability;
+using BuildingBlocks.SharedKernel.Api;
 using BuildingBlocks.SharedKernel.Repository;
 using Delivery.Presentation;
 using IdentityAccess.Presentation;
@@ -98,7 +99,7 @@ public static class ModuleServiceCollectionExtensions
                         detail: "Rate limit exceeded. Please retry later.",
                         statusCode: StatusCodes.Status429TooManyRequests,
                         instance: context.HttpContext.Request.Path,
-                        extensions: new Dictionary<string, object?> { ["code"] = "rate_limit_exceeded" })
+                        extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.RateLimitExceeded })
                     .ExecuteAsync(context.HttpContext);
             };
 

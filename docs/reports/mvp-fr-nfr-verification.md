@@ -78,7 +78,7 @@
 | ST-P12-05 | Chưa tick Done | Cần chuẩn hóa artefact/runbook deploy theo `docs/deploy.md` |
 | ST-P12-06 | Chưa tick Done | Chưa xác minh staging theo checklist |
 | ST-P12-07 | Tổng hợp hoàn tất (docs synthesis) | Báo cáo này là deliverable tổng hợp; không có test runtime riêng. Tick Done cần tuân thủ DoD trong `docs/status.md` và xác nhận của Đại ca |
-| ST-P12-08 | Implemented, chờ xác nhận | ProblemDetails/mã lỗi nghiệp vụ; chờ Đại ca xác nhận test pass |
+| ST-P12-08 | Đã hoàn thiện, chờ xác nhận test | Chuẩn hóa `ApiProblemCodes`, fallback ProblemDetails/status code 429, rate-limit response dùng mã chuẩn; chờ Đại ca xác nhận unit/integration/e2e liên quan |
 | ST-P12-09 | Implemented, chờ xác nhận | Idempotency/unique constraint; chờ Đại ca xác nhận test pass |
 
 ## 6. Hạn chế / Rủi ro còn lại
@@ -87,7 +87,7 @@
 2. **Coverage chưa đo:** ST-P12-02 chưa có số đo coverage 5 core modules.
 3. **Hiệu năng/scale chưa chứng minh:** NFR-01, NFR-03, các metric latency/throughput/scale chưa có benchmark thực tế.
 4. **Staging chưa xác minh:** ST-P12-06 chưa thực hiện; chưa có smoke/e2e sau deploy staging.
-5. **P12-08/P12-09 chờ xác nhận:** ProblemDetails và Idempotency đã implement nhưng chưa được Đại ca xác nhận test pass.
+5. **P12-08/P12-09 chờ xác nhận test:** ProblemDetails đã được chuẩn hóa thêm (ST-P12-08) và Idempotency đã implement (ST-P12-09), nhưng chưa có bằng chứng unit/integration/e2e pass do Đại ca xác nhận.
 6. **Bảo mật mức MVP:** Có JWT/RBAC/rate limit/CORS/audit cơ bản; chưa có WAF, secret manager tập trung, TLS/domain staging/prod chốt, SIEM/alerting chuyên dụng.
 7. **Vận hành single-instance:** Uptime/HA production-grade ngoài phạm vi MVP; RTO phụ thuộc quy trình thủ công.
 8. **Exactly-once với provider ngoài:** Không cam kết; hệ thống dựa trên at-least-once + idempotent.

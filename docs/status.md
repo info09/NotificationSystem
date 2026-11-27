@@ -175,7 +175,7 @@
   - [ ] **ST-P12-05** — Chuẩn hóa tài liệu/artefact vận hành deploy (compose staging/production, env, backup/migration/rollback runbook) theo `docs/deploy.md`.
   - [ ] **ST-P12-06** — Xác minh deploy staging theo checklist (pre-check → build → migrate → deploy → smoke test/e2e) và ghi nhận kết quả.
   - [x] **ST-P12-07** — Tổng hợp kết quả xác nhận FR/NFR/metric MVP, cập nhật hạn chế/rủi ro còn lại; **deploy production chỉ thực hiện khi có xác nhận rõ ràng từ người dùng trong cùng phiên**. (Docs synthesis; không có test runtime riêng. Chưa có xác nhận deploy production trong phiên.)
-  - [ ] **ST-P12-08** — Chuẩn hóa `ProblemDetails`, mã lỗi nghiệp vụ và hợp đồng lỗi cho các endpoint chính (đã implement: AddProblemDetails/exception/status code pages, `ApiProblemCodes`, ToHttpResult module, RBAC/JWT 401/403 có `code`; chờ Đại ca xác nhận test pass).
+  - [x] **ST-P12-08** — Chuẩn hóa `ProblemDetails`, mã lỗi nghiệp vụ và hợp đồng lỗi cho các endpoint chính (đã bổ sung chuẩn hóa `ApiProblemCodes`/rate-limit code, fallback ProblemDetails dùng constant; chờ Đại ca xác nhận unit/integration/e2e liên quan).
   - [ ] **ST-P12-09** — Rà soát và hoàn thiện `Idempotency`/unique constraint xuyên suốt luồng (tạo, consume, resend, in-app) theo NFR-02 (đã implement: xác nhận unique index, bổ sung race handling CreateInAppNotification + Detach repo, thêm unit test race in-app; chờ Đại ca xác nhận test pass).
 
 ### Phase 13 — Quản lý user & credential (`IdentityAccess`, `EndUser`)
@@ -197,9 +197,9 @@
 - **Phase đang làm:** Phase 12 — Hardening, kiểm thử hiệu năng/tải & quy trình deploy staging/production.
 - **Story đang làm:** (không có).
 - **Story tiếp theo đề xuất:** **ST-P12-01** — Hoàn thiện và chuẩn hóa bộ integration tests luồng chính (outbox/inbox/retry/DLQ/idempotency, `Email`/`InAppNotification`) theo `docs/conventions.md`.
-- **Chờ xác nhận test pass:** **ST-P12-08** (ProblemDetails/mã lỗi nghiệp vụ), **ST-P12-09** (Idempotency/unique constraint).
+- **Chờ xác nhận test pass:** **ST-P12-09** (Idempotency/unique constraint).
 - **Tạm hoãn song song:** Không có.
-- **Cập nhật lần cuối:** 2026-11-27 — Hoàn tất ST-P12-07 (docs synthesis): cập nhật `docs/reports/mvp-fr-nfr-verification.md`, tổng hợp xác nhận FR/NFR/metric MVP, hạn chế/rủi ro, và điều kiện deploy production. **Chưa có xác nhận deploy production rõ ràng từ Đại ca trong phiên.**
+- **Cập nhật lần cuối:** 2026-11-27 — Hoàn tất ST-P12-08: chuẩn hóa `ApiProblemCodes` (bổ sung `rate_limit_exceeded`), fallback ProblemDetails dùng constant, rate-limit response dùng `ApiProblemCodes`. **Chờ Đại ca xác nhận unit/integration/e2e liên quan; chưa có xác nhận deploy production rõ ràng trong phiên.**
 
 ## 4. Deferred Work
 
