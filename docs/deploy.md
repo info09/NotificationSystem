@@ -138,3 +138,12 @@ Cần kiểm tra ngay sau khi deploy để xác nhận hệ thống ổn (đáp 
 ## 9. Quy tắc bắt buộc dành cho agent
 
 **KHÔNG được tự ý deploy lên production khi chưa có xác nhận rõ ràng từ người dùng trong cùng phiên làm việc, kể cả khi mọi test đã pass. Deploy lên staging có thể tự thực hiện nếu pipeline cho phép, nhưng production luôn cần xác nhận thủ công.**
+
+## 10. Artefact vận hành tham chiếu
+
+- Compose dev/local: `docker/docker-compose.yml`
+- Compose staging: `docker/docker-compose.staging.yml`
+- Compose production: `docker/docker-compose.production.yml`
+- Env mẫu: `.env.example`, `.env.staging.example`, `.env.production.example`
+- Runbook backup/migration/rollback: `docs/runbooks/backup-migration-rollback.md`
+- Load/performance test: `tests/LoadTests/k6/README.md`
