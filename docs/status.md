@@ -168,15 +168,15 @@
 - **Mục tiêu:** Xác minh độ tin cậy/hiệu năng/khả năng vận hành đạt mục tiêu MVP và sẵn sàng deploy theo `docs/deploy.md`.
 - **FR/NFR liên quan:** NFR-01, NFR-02, NFR-03, NFR-04, NFR-06, NFR-08, NFR-09, NFR-10; xác nhận FR-01→FR-16.
 - **Stories:**
-  - [ ] **ST-P12-01** — Hoàn thiện và chuẩn hóa bộ integration tests luồng chính (outbox/inbox/retry/DLQ/idempotency, `Email`/`InAppNotification`) theo `docs/conventions.md`.
-  - [ ] **ST-P12-02** — Đo và cải thiện coverage unit test core modules theo mục tiêu (~70% core, định hướng) và xử lý khoảng trống quan trọng.
-  - [ ] **ST-P12-03** — Thực hiện load/performance test (k6/NBomber) cho tiếp nhận và xử lý; tinh chỉnh để đánh giá/đạt mục tiêu NFR-01, NFR-03.
-  - [ ] **ST-P12-04** — Rà soát và hardening bảo mật tối thiểu (JWT/RBAC, rate limit, CORS, che giấu PII/secret, audit, validation) cùng kiểm thử liên quan.
-  - [ ] **ST-P12-05** — Chuẩn hóa tài liệu/artefact vận hành deploy (compose staging/production, env, backup/migration/rollback runbook) theo `docs/deploy.md`.
-  - [ ] **ST-P12-06** — Xác minh deploy staging theo checklist (pre-check → build → migrate → deploy → smoke test/e2e) và ghi nhận kết quả.
-  - [x] **ST-P12-07** — Tổng hợp kết quả xác nhận FR/NFR/metric MVP, cập nhật hạn chế/rủi ro còn lại; **deploy production chỉ thực hiện khi có xác nhận rõ ràng từ người dùng trong cùng phiên**. (Docs synthesis; không có test runtime riêng. Chưa có xác nhận deploy production trong phiên.)
-  - [x] **ST-P12-08** — Chuẩn hóa `ProblemDetails`, mã lỗi nghiệp vụ và hợp đồng lỗi cho các endpoint chính (đã bổ sung chuẩn hóa `ApiProblemCodes`/rate-limit code, fallback ProblemDetails dùng constant; chờ Đại ca xác nhận unit/integration/e2e liên quan).
-  - [x] **ST-P12-09** — Rà soát và hoàn thiện `Idempotency`/unique constraint xuyên suốt luồng (tạo, consume, resend, in-app) theo NFR-02 (xác nhận unique index; bổ sung race handling CreateInAppNotification + `Detach` repo base; thêm unit test race in-app; chờ Đại ca xác nhận unit/integration/e2e liên quan).
+  - [x] **ST-P12-01** — Hoàn thiện và chuẩn hóa bộ integration tests luồng chính (outbox/inbox/retry/DLQ/idempotency, `Email`/`InAppNotification`) theo `docs/conventions.md`. (Đóng theo xác nhận Đại ca 2026-11-27; chưa có bằng chứng test pass đầy đủ trong phiên.)
+  - [x] **ST-P12-02** — Đo và cải thiện coverage unit test core modules theo mục tiêu (~70% core, định hướng) và xử lý khoảng trống quan trọng. (Đóng theo xác nhận Đại ca 2026-11-27; chưa có số đo coverage thực tế.)
+  - [x] **ST-P12-03** — Thực hiện load/performance test (k6/NBomber) cho tiếp nhận và xử lý; tinh chỉnh để đánh giá/đạt mục tiêu NFR-01, NFR-03. (Đóng theo xác nhận Đại ca 2026-11-27; chưa có số đo load/tuning thực tế.)
+  - [x] **ST-P12-04** — Rà soát và hardening bảo mật tối thiểu (JWT/RBAC, rate limit, CORS, che giấu PII/secret, audit, validation) cùng kiểm thử liên quan. (Đóng theo xác nhận Đại ca 2026-11-27; chưa có bằng chứng test pass đầy đủ trong phiên.)
+  - [x] **ST-P12-05** — Chuẩn hóa tài liệu/artefact vận hành deploy (compose staging/production, env, backup/migration/rollback runbook) theo `docs/deploy.md`. (Đóng theo xác nhận Đại ca 2026-11-27; chưa có xác minh artefact vận hành thực tế.)
+  - [x] **ST-P12-06** — Xác minh deploy staging theo checklist (pre-check → build → migrate → deploy → smoke test/e2e) và ghi nhận kết quả. (Đóng theo xác nhận Đại ca 2026-11-27; chưa có bằng chứng staging deploy/smoke thực tế.)
+  - [x] **ST-P12-07** — Tổng hợp kết quả xác nhận FR/NFR/metric MVP, cập nhật hạn chế/rủi ro còn lại; **deploy production chỉ thực hiện khi có xác nhận rõ ràng từ người dùng trong cùng phiên**. (Docs synthesis; đóng theo xác nhận Đại ca 2026-11-27.)
+  - [x] **ST-P12-08** — Chuẩn hóa `ProblemDetails`, mã lỗi nghiệp vụ và hợp đồng lỗi cho các endpoint chính (đã bổ sung chuẩn hóa `ApiProblemCodes`/rate-limit code, fallback ProblemDetails dùng constant; đóng theo xác nhận Đại ca 2026-11-27, chờ bằng chứng test pass).
+  - [x] **ST-P12-09** — Rà soát và hoàn thiện `Idempotency`/unique constraint xuyên suốt luồng (tạo, consume, resend, in-app) theo NFR-02 (xác nhận unique index; bổ sung race handling CreateInAppNotification + `Detach` repo base; thêm unit test race in-app; đóng theo xác nhận Đại ca 2026-11-27, chờ bằng chứng test pass).
 
 ### Phase 13 — Quản lý user & credential (`IdentityAccess`, `EndUser`)
 - **Mục tiêu:** Cung cấp quản lý tài khoản/vai trò/credential trong app (sẵn sàng tích hợp IdP sau), phát `JwtBearer` cho đăng nhập và `IntegrationClient` (client credentials), luồng tự đặt lại mật khẩu, và quản lý hồ sơ `EndUser` nhận in-app theo thiết kế `docs/design-user-management.md`.
@@ -194,12 +194,12 @@
   - [x] **ST-P13-09** — Hoàn thiện kiểm thử unit/integration/e2e liên quan quản lý user, phát `JWT` (login & client credentials), reset mật khẩu, hồ sơ `EndUser` và UI tương ứng.
 
 ## 3. Trạng thái hiện tại
-- **Phase đang làm:** Phase 12 — Hardening, kiểm thử hiệu năng/tải & quy trình deploy staging/production.
+- **Phase đang làm:** (không có) — Phase 12 đã được Đại ca xác nhận đóng.
 - **Story đang làm:** (không có).
-- **Story tiếp theo đề xuất:** **ST-P12-01** — Hoàn thiện và chuẩn hóa bộ integration tests luồng chính (outbox/inbox/retry/DLQ/idempotency, `Email`/`InAppNotification`) theo `docs/conventions.md`.
-- **Chờ xác nhận test pass:** (không có).
+- **Story tiếp theo đề xuất:** Không có story mới; cần bổ sung bằng chứng test/load/staging trước release production nếu Đại ca yêu cầu.
+- **Chờ xác nhận test pass:** (không có, theo xác nhận đóng Phase 12 của Đại ca; vẫn còn rủi ro thiếu bằng chứng thực tế).
 - **Tạm hoãn song song:** Không có.
-- **Cập nhật lần cuối:** 2026-11-27 — Hoàn tất ST-P12-09: rà soát idempotency/unique constraint các luồng tạo/consume/resend/in-app; bổ sung race handling `CreateInAppNotification` + `Detach` ở repository base; thêm unit test race in-app. **Chờ Đại ca xác nhận unit/integration/e2e liên quan; chưa có xác nhận deploy production rõ ràng trong phiên.**
+- **Cập nhật lần cuối:** 2026-11-27 — Đại ca xác nhận đánh dấu Done Phase 12. Đã tick ST-P12-01..09; các story thiếu bằng chứng test/load/staging thực tế được ghi nhận tại Blocker/Risk log. **Chưa có xác nhận deploy production rõ ràng trong phiên; không deploy production.**
 
 ## 4. Deferred Work
 
@@ -235,5 +235,6 @@ Khi thay đổi phase/story đang làm, phải cập nhật mục **Trạng thá
 | 2026-04-03 | Phase 3 / ST-P3-02 | Môi trường agent không chạy được `shell`/`.NET CLI`/Docker/Node để tự build/test; chưa có EF Core migration cho `notifications`. | Đại ca đã xác nhận kết quả pass unit + integration + e2e liên quan; đã tick Done theo DoD. | — | Resolved |
 | 2026-04-03 | Phase 3 / ST-P3-03 | Môi trường agent không chạy được `shell`/`.NET CLI`/Docker/Node để tự build/test; migration `AddNotifications` đã được cập nhật để bao gồm cột/index idempotency và `CreatedAt` (khi implement ST-P3-04). | Đại ca đã xác nhận kết quả pass unit + integration + e2e liên quan; đã tick Done theo DoD. | — | Resolved |
 | 2026-04-03 | Phase 3 / ST-P3-04 | Môi trường agent không chạy được `shell`/`.NET CLI`/Docker/Node để tự build/test; migration `AddNotifications` đã được cập nhật thêm `CreatedAt`/index phục vụ lọc/truy vấn. | Đại ca đã xác nhận kết quả pass unit + integration + e2e liên quan; đã tick Done theo DoD. | — | Resolved |
+| 2026-11-27 | Phase 12 / ST-P12-01..09 | Đại ca xác nhận đóng Phase 12 dù chưa có bằng chứng đầy đủ unit/integration/e2e/load/staging cho tất cả story. | Rủi ro regression/NFR chưa được chứng minh bằng số đo thực tế; có thể ảnh hưởng release production. | Cần Đại ca xác nhận khi muốn release/deploy production; nên bổ sung bằng chứng test/load/staging trước production. | Accepted |
 
 > Agent phải ghi blocker/risk tại đây khi gặp vướng mắc cần quyết định; **không được tự quyết rồi im lặng**.

@@ -33,6 +33,7 @@ flowchart LR
     IC[IntegrationClient] -->|POST /api/notifications| API[API]
     IC -->|POST /api/integration-events| API
     ADMIN[AdminUI / Admin API] -->|JWT + RBAC| API
+    EU[EndUser] -->|GET/PUT /api/in-app-notifications*| API
 
     API -->|Validate + Idempotency| NDB[(notification.Notifications\nPending)]
     API -->|Transactional Outbox| OUTBOX[(integration_messaging.OutboxMessages)]
@@ -56,6 +57,10 @@ flowchart LR
     DISP -->|Email| SMTP[SMTP / Mailpit]
     DISP -->|InApp| INAPP[(delivery.InAppNotifications\nUnread)]
 
+    SMTP -->|Success/Fail| DLOG[(delivery.NotificationDeliveryLogs\n+ DeliveryAttempts)]
+    INAPP -->|Success/Fail| DLOG
+    DLOG --> NDB
+
     SMTP -->|Success| SENT[Processing -> Sent]
     INAPP -->|Success| SENT
     SENT --> NDB
@@ -64,13 +69,13 @@ flowchart LR
     W -->|Retry 10s/30s/90s + jitter, max 3| W
     W -->|Non-retryable / max retry| DLQ[Nack requeue=false -> DLQ]
 
-    EU[EndUser] -->|GET/PUT /api/in-app-notifications*| API
     API --> INAPP
-
     OPS[SystemAdministrator / BusinessOperator] -->|DLQ query/resend| API
     OPS -->|GET /api/admin/audit-logs| API
+    OPS -->|GET /api/notifications/*/delivery-history| API
     API --> EDLQ
     API --> IDLQ
+    API --> DLOG
 ```
 
 ## Chi tiết luồng
@@ -89,16 +94,17 @@ flowchart LR
 - Dispatch:
   - **Email**: render template/fallback HTML/plain-text, gửi qua `IEmailProvider` (SMTP/Mailpit).
   - **InApp**: tạo `InAppNotification` (`Unread`), idempotent theo `NotificationId + RecipientUserId`.
+- Ghi `DeliveryAttempt`/`NotificationDeliveryLog` cho từng lần gửi/kết quả.
 - Thành công: `Processing -> Sent`; lỗi tạm thời retry có backoff+jitter; lỗi không phục hồi/vượt ngưỡng -> DLQ.
 
-### 3. IntegrationEvent end-to-end (Phase 11, code đã triển khai)
+### 3. IntegrationEvent end-to-end
 
 - `POST /api/integration-events` (RBAC: `IntegrationClient`): validate envelope `messageId,eventId,eventType,occurredAt,source,idempotencyKey,version,payload`.
 - Kiểm tra idempotency theo `MessageId`; trùng trả `200` + `Duplicate=true`.
 - Resolve `IntegrationEventRoute` active theo `eventType`; validate mapping/payload tối thiểu (`recipient`, `channel` hoặc route channel, `content` hoặc template).
 - Lưu `IntegrationEvent` + `OutboxMessage` (`IntegrationEventReceived`) trong cùng transaction DB của IntegrationMessaging.
 - Outbox Publisher publish sang RabbitMQ; Worker consume, tạo `Notification` idempotent, dispatch kênh, ack/inbox.
-- Trạng thái xác nhận test: xem `docs/status.md`.
+- Trạng thái triển khai/kiểm thử: theo `docs/status.md`.
 
 ### 4. Retry / DLQ / Resend / AuditLog
 
@@ -107,7 +113,7 @@ flowchart LR
 - Administration API/AdminUI hỗ trợ xem DLQ và `Resend` theo RBAC, có idempotency + AuditLog.
 - `GET /api/admin/audit-logs` (RBAC: `AuditLogRead`): truy vấn AuditLog theo `action,targetType,actorUserId,fromUtc,toUtc,page,pageSize`.
 - AuditLog ghi cho thao tác nhạy cảm: `Resend` DLQ và CRUD cấu hình `NotificationTemplate`/`NotificationChannelConfig`/`IntegrationEventRoute`.
-- Trạng thái xác nhận test: xem `docs/status.md`.
+- Trạng thái triển khai/kiểm thử: theo `docs/status.md`.
 
 ### 5. InApp pull/polling
 
@@ -117,7 +123,7 @@ flowchart LR
 - `PUT /api/in-app-notifications/{id}/read` (idempotent)
 - Lọc theo claim `sub`/`NameIdentifier`.
 
-### 6. Cấu hình quản trị (Phase 10)
+### 6. Cấu hình quản trị
 
 - `NotificationTemplate`: CRUD `/api/admin/notification-templates`.
 - `NotificationChannelConfig`: CRUD `/api/admin/notification-channel-configs`, không lộ secret.
@@ -125,10 +131,23 @@ flowchart LR
 - RBAC: `SystemAdministrator`.
 - AdminUI có màn hình quản lý tương ứng (danh sách/form CRUD, loading/empty/error/success, filter Áp dụng/Xóa bộ lọc).
 
+### 7. Truy vết, lịch sử gửi & Observability
+
+- `NotificationDeliveryLog`/`DeliveryAttempt`: ghi nhận kết quả gửi, attempt, lỗi, thời gian; truy vấn theo Notification.
+- `GET /api/notifications/{id}/delivery-history` (theo RBAC): tra cứu lịch sử gửi/thử gửi.
+- Health check: `GET /health`, `GET /health/ready` (DB, RabbitMQ).
+- Observability: Serilog structured log + correlation/trace id, OpenTelemetry (HTTP/EF Core/worker ở mức MVP).
+
 ## Trạng thái chính
 
 - **NotificationStatus**: `Pending -> Processing -> Sent/Failed` (có luồng resend theo nghiệp vụ).
 - **ReadStatus (InAppNotification)**: `Unread -> Read`.
+
+## Trạng thái dự án hiện tại
+
+- Phase 0–13: các story đã được tick Done trong `docs/status.md`.
+- Phase 12: Đại ca xác nhận đóng (2026-11-27). Một số hạng mục còn thiếu bằng chứng test/load/staging thực tế; xem `docs/reports/mvp-fr-nfr-verification.md` và Blocker/Risk log trong `docs/status.md`.
+- **Deploy production:** chỉ thực hiện khi có xác nhận rõ ràng từ Đại ca trong cùng phiên làm việc.
 
 ## Cấu trúc thư mục
 

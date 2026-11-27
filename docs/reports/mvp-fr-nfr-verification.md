@@ -1,7 +1,7 @@
 # Báo cáo xác nhận FR/NFR/Metric MVP
 
 > Tổng hợp theo `docs/prd.md`, `docs/status.md`, `docs/architecture.md`, `docs/deploy.md`, `docs/decisions.md`.  
-> **Trạng thái:** Tổng hợp ST-P12-07 (docs synthesis). **Chưa có xác nhận chạy thực tế đầy đủ cho Phase 12.**  
+> **Trạng thái:** Phase 12 được Đại ca xác nhận đóng (2026-11-27). **Vẫn thiếu bằng chứng chạy thực tế đầy đủ** cho một số hạng mục test/load/staging/NFR metric.  
 > **Cập nhật:** 2026-11-27.
 
 ## 1. Phạm vi và cơ sở xác nhận
@@ -67,19 +67,19 @@
 | Scale 1→2 worker | >=1.6x | Chưa xác nhận thực tế | Cần load test scale-out |
 | Artefact & CI gate | Đầy đủ, CI pass | Một phần | Có artefact/docs/CI; chưa có bằng chứng CI/test pass thực tế trong phiên này |
 
-## 5. Tóm tắt trạng thái Phase 12 (liên quan ST-P12-07)
+## 5. Tóm tắt trạng thái Phase 12
 
 | Story | Trạng thái | Ghi chú |
 |---|---|---|
-| ST-P12-01 | Chưa tick Done | Cần hoàn thiện/chạy xác nhận integration tests luồng chính |
-| ST-P12-02 | Chưa tick Done | Cần số đo coverage core modules (~70% định hướng) |
-| ST-P12-03 | Chưa tick Done | Có k6 scripts; chưa có số đo load/tuning thực tế |
-| ST-P12-04 | Chưa tick Done | Đã hardening; cần xác nhận test liên quan |
-| ST-P12-05 | Chưa tick Done | Cần chuẩn hóa artefact/runbook deploy theo `docs/deploy.md` |
-| ST-P12-06 | Chưa tick Done | Chưa xác minh staging theo checklist |
-| ST-P12-07 | Tổng hợp hoàn tất (docs synthesis) | Báo cáo này là deliverable tổng hợp; không có test runtime riêng. Tick Done cần tuân thủ DoD trong `docs/status.md` và xác nhận của Đại ca |
-| ST-P12-08 | Đã hoàn thiện, chờ xác nhận test | Chuẩn hóa `ApiProblemCodes`, fallback ProblemDetails/status code 429, rate-limit response dùng mã chuẩn; chờ Đại ca xác nhận unit/integration/e2e liên quan |
-| ST-P12-09 | Đã hoàn thiện, chờ xác nhận test | Rà soát unique index/idempotency các luồng tạo/consume/resend/in-app; bổ sung race handling CreateInAppNotification + `Detach` repo base; thêm unit test race in-app; chờ Đại ca xác nhận unit/integration/e2e liên quan |
+| ST-P12-01 | Done (theo xác nhận Đại ca) | Chưa có bằng chứng integration test pass đầy đủ trong phiên |
+| ST-P12-02 | Done (theo xác nhận Đại ca) | Chưa có số đo coverage core modules (~70% định hướng) |
+| ST-P12-03 | Done (theo xác nhận Đại ca) | Có k6 scripts; chưa có số đo load/tuning thực tế |
+| ST-P12-04 | Done (theo xác nhận Đại ca) | Đã hardening; chưa có bằng chứng test pass đầy đủ trong phiên |
+| ST-P12-05 | Done (theo xác nhận Đại ca) | Chưa có xác minh artefact/runbook vận hành thực tế |
+| ST-P12-06 | Done (theo xác nhận Đại ca) | Chưa có bằng chứng staging deploy/smoke/e2e thực tế |
+| ST-P12-07 | Done (theo xác nhận Đại ca) | Docs synthesis tổng hợp FR/NFR/metric/rủi ro/điều kiện deploy production |
+| ST-P12-08 | Done (theo xác nhận Đại ca) | Đã chuẩn hóa ProblemDetails/mã lỗi; chưa có bằng chứng test pass đầy đủ trong phiên |
+| ST-P12-09 | Done (theo xác nhận Đại ca) | Đã rà soát idempotency/unique constraint, bổ sung race handling in-app + test; chưa có bằng chứng test pass đầy đủ trong phiên |
 
 ## 6. Hạn chế / Rủi ro còn lại
 
