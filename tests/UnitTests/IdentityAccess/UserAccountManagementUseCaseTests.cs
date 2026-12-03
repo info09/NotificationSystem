@@ -1,5 +1,6 @@
 using IdentityAccess.Application;
 using IdentityAccess.Application.Abstractions;
+using IdentityAccess.Application.IntegrationClientCredentials;
 using IdentityAccess.Application.UserAccounts;
 using IdentityAccess.Domain.IntegrationClientCredentials;
 using IdentityAccess.Domain.UserAccounts;

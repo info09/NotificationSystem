@@ -139,7 +139,7 @@
   - [x] **ST-P9-02** — Dựng `AdminUI` màn hình `Tổng quan` / `Dashboard` (thẻ tổng hợp, lối tắt, loading/empty/error/success).
   - [x] **ST-P9-03** — Chuẩn hóa component/pattern UI (table, filter, modal, toast, empty state, skeleton, badge trạng thái) theo `docs/ux.md`.
   - [x] **ST-P9-04** — Chuẩn hóa thuật ngữ hiển thị theo `docs/domain-glossary.md` và responsive tối thiểu trên các màn hình `AdminUI` MVP.
-  - [x] **ST-P9-05** — Hoàn thiện kiểm thử unit/integration/e2e liên quan `Tổng quan` và trải nghiệm vận hành.
+  - [x] **ST-P9-05** — Hoàn thiện kiểm thử unit/integration/e2e liên quan `Tổng quan` và trải nghiệm vận hành.
 
 ### Phase 10 — Cấu hình quản trị: `Mẫu thông báo`, `Cấu hình kênh thông báo`, `Định tuyến sự kiện tích hợp`
 - **Mục tiêu:** Quản trị viên cấu hình template/kênh/định tuyến sự kiện qua API và `AdminUI`.
@@ -176,7 +176,7 @@
   - [x] **ST-P12-06** — Xác minh deploy staging theo checklist (pre-check → build → migrate → deploy → smoke test/e2e) và ghi nhận kết quả. (Đóng theo xác nhận Đại ca 2026-11-27; chưa có bằng chứng staging deploy/smoke thực tế.)
   - [x] **ST-P12-07** — Tổng hợp kết quả xác nhận FR/NFR/metric MVP, cập nhật hạn chế/rủi ro còn lại; **deploy production chỉ thực hiện khi có xác nhận rõ ràng từ người dùng trong cùng phiên**. (Docs synthesis; đóng theo xác nhận Đại ca 2026-11-27.)
   - [x] **ST-P12-08** — Chuẩn hóa `ProblemDetails`, mã lỗi nghiệp vụ và hợp đồng lỗi cho các endpoint chính (đã bổ sung chuẩn hóa `ApiProblemCodes`/rate-limit code, fallback ProblemDetails dùng constant; đóng theo xác nhận Đại ca 2026-11-27, chờ bằng chứng test pass).
-  - [x] **ST-P12-09** — Rà soát và hoàn thiện `Idempotency`/unique constraint xuyên suốt luồng (tạo, consume, resend, in-app) theo NFR-02 (xác nhận unique index; bổ sung race handling CreateInAppNotification + `Detach` repo base; thêm unit test race in-app; đóng theo xác nhận Đại ca 2026-11-27, chờ bằng chứng test pass).
+  - [x] **ST-P12-09** — Rà soát và hoàn thiện `Idempotency`/unique constraint xuyên suốt luồng (tạo, consume, resend, in-app) theo NFR-02 (xác nhận unique index; bổ sung race handling CreateInAppNotification + `Detach` repo base; thêm unit test race in-app; đóng theo xác nhận Đại ca 2026-11-27, chờ bằng chứng test pass).
 
 ### Phase 13 — Quản lý user & credential (`IdentityAccess`, `EndUser`)
 - **Mục tiêu:** Cung cấp quản lý tài khoản/vai trò/credential trong app (sẵn sàng tích hợp IdP sau), phát `JwtBearer` cho đăng nhập và `IntegrationClient` (client credentials), luồng tự đặt lại mật khẩu, và quản lý hồ sơ `EndUser` nhận in-app theo thiết kế `docs/design-user-management.md`.
@@ -199,7 +199,7 @@
 - **Story tiếp theo đề xuất:** Không có story mới; cần bổ sung bằng chứng test/load/staging trước release production nếu Đại ca yêu cầu.
 - **Chờ xác nhận test pass:** (không có, theo xác nhận đóng Phase 12 của Đại ca; vẫn còn rủi ro thiếu bằng chứng thực tế).
 - **Tạm hoãn song song:** Không có.
-- **Cập nhật lần cuối:** 2026-11-27 — Đại ca xác nhận đánh dấu Done Phase 12. Đã tick ST-P12-01..09; các story thiếu bằng chứng test/load/staging thực tế được ghi nhận tại Blocker/Risk log. **Chưa có xác nhận deploy production rõ ràng trong phiên; không deploy production.**
+- **Cập nhật lần cuối:** 2026-12-03 — Refactor module `IdentityAccess` (không đổi hành vi): tách file endpoint 722 dòng thành `Presentation/Endpoints` + `Presentation/Contracts`, gom cấu hình JWT vào `JwtOptions` dùng chung (DEC-006), gom boilerplate audit, dọn code chết, và chia `IdentityAccess.Application` thành folder/namespace con theo nghiệp vụ (`Authentication`/`PasswordReset`/`IntegrationClientCredentials`/`UserAccounts`) với namespace khớp folder (DEC-007). Đã build + chạy đủ 3 tầng test pass (Unit 212, Integration 101, E2E 32). Không tick story mới (đây là refactor, không phải story). *(Trước đó)* 2026-11-27 — Đại ca xác nhận đánh dấu Done Phase 12. Đã tick ST-P12-01..09; các story thiếu bằng chứng test/load/staging thực tế được ghi nhận tại Blocker/Risk log. **Chưa có xác nhận deploy production rõ ràng trong phiên; không deploy production.**
 
 ## 4. Deferred Work
 

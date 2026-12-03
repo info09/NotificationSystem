@@ -1,7 +1,7 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
 
-namespace IdentityAccess.Application.UserAccounts;
+namespace IdentityAccess.Application.PasswordReset;
 
 /// <summary>
 /// Use case xác nhận đặt lại mật khẩu.

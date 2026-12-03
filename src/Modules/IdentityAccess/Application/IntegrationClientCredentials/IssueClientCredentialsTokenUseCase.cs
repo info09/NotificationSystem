@@ -2,7 +2,7 @@ using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.IntegrationClientCredentials;
 using IdentityAccess.Domain.UserAccounts;
 
-namespace IdentityAccess.Application.UserAccounts;
+namespace IdentityAccess.Application.IntegrationClientCredentials;
 
 /// <summary>
 /// Use case cấp JWT cho IntegrationClient bằng client credentials.

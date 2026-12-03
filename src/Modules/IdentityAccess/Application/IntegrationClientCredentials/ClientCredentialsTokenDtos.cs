@@ -1,4 +1,4 @@
-namespace IdentityAccess.Application.UserAccounts;
+namespace IdentityAccess.Application.IntegrationClientCredentials;
 
 /// <summary>
 /// Yêu cầu cấp token bằng client credentials.

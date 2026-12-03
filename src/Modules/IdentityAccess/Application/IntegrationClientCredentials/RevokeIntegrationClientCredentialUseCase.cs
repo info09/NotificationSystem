@@ -1,7 +1,7 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.IntegrationClientCredentials;
 
-namespace IdentityAccess.Application.UserAccounts;
+namespace IdentityAccess.Application.IntegrationClientCredentials;
 
 /// <summary>
 /// Use case vô hiệu hóa Thông tin xác thực IntegrationClient.
@@ -55,6 +55,6 @@ public sealed class RevokeIntegrationClientCredentialUseCase
 
         credential.Revoke();
         await _credentialRepository.SaveChangesAsync(cancellationToken);
-        return IdentityAccessAppResult<IntegrationClientCredentialDto>.Ok(UserAccountMapping.ToDto(credential));
+        return IdentityAccessAppResult<IntegrationClientCredentialDto>.Ok(IntegrationClientCredentialMapping.ToDto(credential));
     }
 }

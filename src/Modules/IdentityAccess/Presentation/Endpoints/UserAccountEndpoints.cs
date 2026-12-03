@@ -1,4 +1,5 @@
 using BuildingBlocks.SharedKernel.Auditing;
+using IdentityAccess.Application.IntegrationClientCredentials;
 using IdentityAccess.Application.UserAccounts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

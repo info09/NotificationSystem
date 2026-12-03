@@ -1,7 +1,7 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
 
-namespace IdentityAccess.Application.UserAccounts;
+namespace IdentityAccess.Application.IntegrationClientCredentials;
 
 /// <summary>
 /// Use case lấy danh sách Thông tin xác thực IntegrationClient.
@@ -49,7 +49,7 @@ public sealed class GetIntegrationClientCredentialsUseCase
         }
 
         var credentials = await _credentialRepository.GetByUserAccountIdAsync(userAccountId, cancellationToken);
-        var dtos = credentials.Select(UserAccountMapping.ToDto).ToList();
+        var dtos = credentials.Select(IntegrationClientCredentialMapping.ToDto).ToList();
         return IdentityAccessAppResult<IReadOnlyList<IntegrationClientCredentialDto>>.Ok(dtos);
     }
 }

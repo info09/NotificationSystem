@@ -1,7 +1,7 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
 
-namespace IdentityAccess.Application.UserAccounts;
+namespace IdentityAccess.Application.Authentication;
 
 /// <summary>
 /// Use case đăng nhập bằng credential nội bộ cho AdminUI.

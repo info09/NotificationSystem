@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.IntegrationClientCredentials;
 
-namespace IdentityAccess.Application.UserAccounts;
+namespace IdentityAccess.Application.IntegrationClientCredentials;
 
 /// <summary>
 /// Use case xoay secret Thông tin xác thực IntegrationClient.
@@ -72,7 +72,7 @@ public sealed class RotateIntegrationClientCredentialUseCase
         await _credentialRepository.SaveChangesAsync(cancellationToken);
 
         return IdentityAccessAppResult<RotatedIntegrationClientCredentialResponse>.Ok(
-            new RotatedIntegrationClientCredentialResponse(UserAccountMapping.ToDto(credential), plainSecret));
+            new RotatedIntegrationClientCredentialResponse(IntegrationClientCredentialMapping.ToDto(credential), plainSecret));
     }
 
     /// <summary>

@@ -118,3 +118,14 @@ Mỗi quyết định là một entry riêng trong mục **Log** (heading con đ
 - **Lý do (Rationale):** Giảm trùng lặp và nguồn lỗi cấu hình bảo mật (NFR-05), giữ nguyên hành vi JWT hiện có (HS256, lifetime mặc định 60', ClockSkew 1'); bám chuẩn code `docs/conventions.md` (DRY, không hardcode secret, cấu hình qua env/secret store).
 - **Đánh đổi/Hệ quả (Trade-off):** Validate ở `JwtTokenIssuer` chặt hơn trước một chút (whitespace bị coi là thiếu cấu hình, trước đây chỉ null); đây là thay đổi an toàn, không ảnh hưởng cấu hình hợp lệ hiện có.
 - **Trạng thái (Status):** Active
+
+### DEC-007 — Tách use case `IdentityAccess.Application` theo nghiệp vụ, namespace khớp folder
+- **Ngày:** 2026-12-03
+- **Bối cảnh (Context):** Toàn bộ use case/DTO/mapping của `IdentityAccess.Application` (ngoài `EndUserProfiles`) dồn trong một folder `UserAccounts` (~19 file) trộn 4 nghiệp vụ (quản trị tài khoản, đăng nhập, đặt lại mật khẩu, client credentials) → khó tracking.
+- **Các lựa chọn đã xem xét (Options considered):**
+  - **Chỉ chia folder, giữ namespace `...UserAccounts`:** rủi ro gần 0, không đụng test — *Loại vì:* folder không khớp namespace, gây lệch convention và vẫn khó điều hướng theo namespace.
+  - **Chia folder + đổi namespace khớp folder:** `Authentication`, `PasswordReset`, `IntegrationClientCredentials`, `UserAccounts` — *Chọn vì:* đúng convention .NET, tracking rõ ràng; có đủ 3 tầng test làm lưới an toàn cho việc đổi namespace. (Đại ca chốt phương án này.)
+- **Quyết định (Decision):** Chia `IdentityAccess.Application` thành các folder/namespace con theo nghiệp vụ: `UserAccounts` (CRUD tài khoản + DTO + mapping), `Authentication` (login), `PasswordReset` (request/confirm + hashing), `IntegrationClientCredentials` (cấp/rotate/revoke + issue token + DTO/mapping); tách DTO gộp trong `UserAccountDtos` và mapping credential (`IntegrationClientCredentialMapping`) theo đúng nghiệp vụ. Giữ nguyên hành vi, API và tên nghiệp vụ theo `docs/domain-glossary.md`.
+- **Lý do (Rationale):** Tăng khả năng bảo trì/điều hướng (NFR-08, `docs/conventions.md` mục 2 về tổ chức theo Clean Architecture/nghiệp vụ); các tên nghiệp vụ không đổi, chỉ tổ chức lại vật lý + namespace kỹ thuật.
+- **Đánh đổi/Hệ quả (Trade-off):** Đổi namespace kéo theo cập nhật `using` ở Presentation, Infrastructure và một số file test; đã build + chạy đủ 3 tầng test xác nhận không đổi hành vi. Tên folder `Authentication`/`PasswordReset` là nhóm kỹ thuật (không phải thực thể glossary), bám sát `JwtBearer`/`PasswordResetToken`.
+- **Trạng thái (Status):** Active

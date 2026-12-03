@@ -1,7 +1,7 @@
 using Administration.Infrastructure.Persistence;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Application.Abstractions;
-using IdentityAccess.Application.UserAccounts;
+using IdentityAccess.Application.PasswordReset;
 using IdentityAccess.Domain.PasswordResetTokens;
 using IdentityAccess.Domain.UserAccounts;
 using IdentityAccess.Infrastructure.Persistence;

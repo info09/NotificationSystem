@@ -1,4 +1,6 @@
-using IdentityAccess.Application.UserAccounts;
+using IdentityAccess.Application.Authentication;
+using IdentityAccess.Application.IntegrationClientCredentials;
+using IdentityAccess.Application.PasswordReset;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;

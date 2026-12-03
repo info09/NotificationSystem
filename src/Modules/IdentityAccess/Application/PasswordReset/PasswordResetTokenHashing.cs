@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace IdentityAccess.Application.UserAccounts;
+namespace IdentityAccess.Application.PasswordReset;
 
 /// <summary>
 /// Cung cấp hàm băm xác định cho Mã đặt lại mật khẩu.

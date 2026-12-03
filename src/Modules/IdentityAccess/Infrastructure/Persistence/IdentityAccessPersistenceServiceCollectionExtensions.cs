@@ -1,6 +1,9 @@
 using BuildingBlocks.SharedKernel.EndUserProfiles;
 using IdentityAccess.Application.Abstractions;
+using IdentityAccess.Application.Authentication;
 using IdentityAccess.Application.EndUserProfiles;
+using IdentityAccess.Application.IntegrationClientCredentials;
+using IdentityAccess.Application.PasswordReset;
 using IdentityAccess.Application.UserAccounts;
 using IdentityAccess.Infrastructure.Email;
 using IdentityAccess.Infrastructure.EndUserProfiles;

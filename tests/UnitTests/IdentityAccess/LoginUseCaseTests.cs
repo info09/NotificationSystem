@@ -1,6 +1,6 @@
 using IdentityAccess.Application;
 using IdentityAccess.Application.Abstractions;
-using IdentityAccess.Application.UserAccounts;
+using IdentityAccess.Application.Authentication;
 using IdentityAccess.Domain.UserAccounts;
 
 namespace UnitTests.IdentityAccess;

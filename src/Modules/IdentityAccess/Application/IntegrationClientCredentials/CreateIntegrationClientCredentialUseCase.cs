@@ -3,7 +3,7 @@ using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.IntegrationClientCredentials;
 using IdentityAccess.Domain.UserAccounts;
 
-namespace IdentityAccess.Application.UserAccounts;
+namespace IdentityAccess.Application.IntegrationClientCredentials;
 
 /// <summary>
 /// Use case tạo Thông tin xác thực IntegrationClient.
@@ -87,7 +87,7 @@ public sealed class CreateIntegrationClientCredentialUseCase
         await _credentialRepository.SaveChangesAsync(cancellationToken);
 
         var response = new CreatedIntegrationClientCredentialResponse(
-            UserAccountMapping.ToDto(credential),
+            IntegrationClientCredentialMapping.ToDto(credential),
             plainSecret);
         return IdentityAccessAppResult<CreatedIntegrationClientCredentialResponse>.Created(response);
     }
