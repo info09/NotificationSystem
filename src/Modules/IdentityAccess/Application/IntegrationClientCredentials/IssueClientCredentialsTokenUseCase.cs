@@ -1,6 +1,7 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.IntegrationClientCredentials;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.IntegrationClientCredentials;
 
@@ -39,7 +40,7 @@ public sealed class IssueClientCredentialsTokenUseCase
     /// <param name="request">Yêu cầu cấp token.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả cấp token.</returns>
-    public async Task<IdentityAccessAppResult<IssueClientCredentialsTokenResponse>> HandleAsync(
+    public async Task<AppResult<IssueClientCredentialsTokenResponse>> HandleAsync(
         IssueClientCredentialsTokenAppRequest? request,
         CancellationToken cancellationToken)
     {
@@ -47,7 +48,7 @@ public sealed class IssueClientCredentialsTokenUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return IdentityAccessAppResult<IssueClientCredentialsTokenResponse>.Validation(errors);
+            return AppResult<IssueClientCredentialsTokenResponse>.Validation(errors);
         }
 
         var clientId = request.ClientId?.Trim();
@@ -65,7 +66,7 @@ public sealed class IssueClientCredentialsTokenUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<IssueClientCredentialsTokenResponse>.Validation(errors);
+            return AppResult<IssueClientCredentialsTokenResponse>.Validation(errors);
         }
 
         var credential = await _credentialRepository.GetByClientIdAsync(clientId!, cancellationToken);
@@ -74,7 +75,7 @@ public sealed class IssueClientCredentialsTokenUseCase
             (credential.ExpiresAtUtc.HasValue && credential.ExpiresAtUtc.Value <= DateTime.UtcNow) ||
             !_credentialHasher.Verify(credential.ClientSecretHash, clientSecret!))
         {
-            return IdentityAccessAppResult<IssueClientCredentialsTokenResponse>.Unauthorized();
+            return AppResult<IssueClientCredentialsTokenResponse>.Unauthorized();
         }
 
         var account = await _userAccountRepository.GetByIdAsync(credential.UserAccountId, cancellationToken);
@@ -82,7 +83,7 @@ public sealed class IssueClientCredentialsTokenUseCase
             account.Status != UserAccountStatus.Active ||
             account.Role != UserRole.IntegrationClient)
         {
-            return IdentityAccessAppResult<IssueClientCredentialsTokenResponse>.Unauthorized();
+            return AppResult<IssueClientCredentialsTokenResponse>.Unauthorized();
         }
 
         var token = _jwtTokenIssuer.IssueAccessToken(
@@ -93,7 +94,7 @@ public sealed class IssueClientCredentialsTokenUseCase
                 ["client_id"] = credential.ClientId
             });
 
-        return IdentityAccessAppResult<IssueClientCredentialsTokenResponse>.Ok(
+        return AppResult<IssueClientCredentialsTokenResponse>.Ok(
             new IssueClientCredentialsTokenResponse(token.AccessToken, token.TokenType, token.ExpiresInSeconds));
     }
 }

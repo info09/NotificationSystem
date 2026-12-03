@@ -1,4 +1,5 @@
 using TemplateConfiguration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.NotificationTemplates;
 
@@ -31,14 +32,14 @@ public sealed class UpdateNotificationTemplateUseCase
     /// <param name="request">Yêu cầu cập nhật.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả cập nhật Mẫu thông báo.</returns>
-    public async Task<TemplateConfigurationAppResult<NotificationTemplateDto>> HandleAsync(
+    public async Task<AppResult<NotificationTemplateDto>> HandleAsync(
         Guid id,
         UpdateNotificationTemplateAppRequest? request,
         CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
-            return TemplateConfigurationAppResult<NotificationTemplateDto>.Validation(
+            return AppResult<NotificationTemplateDto>.Validation(
                 new Dictionary<string, string[]> { ["id"] = ["Id is required."] });
         }
 
@@ -46,7 +47,7 @@ public sealed class UpdateNotificationTemplateUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return TemplateConfigurationAppResult<NotificationTemplateDto>.Validation(errors);
+            return AppResult<NotificationTemplateDto>.Validation(errors);
         }
 
         var name = request.Name?.Trim();
@@ -74,13 +75,13 @@ public sealed class UpdateNotificationTemplateUseCase
 
         if (errors.Count > 0)
         {
-            return TemplateConfigurationAppResult<NotificationTemplateDto>.Validation(errors);
+            return AppResult<NotificationTemplateDto>.Validation(errors);
         }
 
         var template = await _notificationTemplateRepository.GetByIdAsync(id, cancellationToken);
         if (template is null)
         {
-            return TemplateConfigurationAppResult<NotificationTemplateDto>.NotFound();
+            return AppResult<NotificationTemplateDto>.NotFound();
         }
 
         template.Update(
@@ -92,7 +93,7 @@ public sealed class UpdateNotificationTemplateUseCase
             request.IsActive ?? template.IsActive);
 
         await _notificationTemplateRepository.SaveChangesAsync(cancellationToken);
-        return TemplateConfigurationAppResult<NotificationTemplateDto>.Ok(NotificationTemplateMapping.ToDto(template));
+        return AppResult<NotificationTemplateDto>.Ok(NotificationTemplateMapping.ToDto(template));
     }
 
     private static string NormalizeChannel(string channel) =>

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.PasswordResetTokens;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.PasswordReset;
 
@@ -40,13 +41,13 @@ public sealed class RequestPasswordResetUseCase
     /// <param name="request">Yêu cầu đặt lại mật khẩu.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả tiếp nhận yêu cầu.</returns>
-    public async Task<IdentityAccessAppResult<RequestPasswordResetResponse>> HandleAsync(
+    public async Task<AppResult<RequestPasswordResetResponse>> HandleAsync(
         RequestPasswordResetAppRequest? request,
         CancellationToken cancellationToken)
     {
         if (request is null || string.IsNullOrWhiteSpace(request.Identifier))
         {
-            return IdentityAccessAppResult<RequestPasswordResetResponse>.Validation(new Dictionary<string, string[]>
+            return AppResult<RequestPasswordResetResponse>.Validation(new Dictionary<string, string[]>
             {
                 ["identifier"] = ["Identifier is required."]
             });
@@ -60,14 +61,14 @@ public sealed class RequestPasswordResetUseCase
             account.Status != UserAccountStatus.Active ||
             (account.Role != UserRole.SystemAdministrator && account.Role != UserRole.BusinessOperator))
         {
-            return IdentityAccessAppResult<RequestPasswordResetResponse>.Ok(new RequestPasswordResetResponse(true));
+            return AppResult<RequestPasswordResetResponse>.Ok(new RequestPasswordResetResponse(true));
         }
 
         var utcNow = DateTime.UtcNow;
         var activeTokens = await _passwordResetTokenRepository.GetActiveByUserAccountIdAsync(account.Id, utcNow, cancellationToken);
         if (activeTokens.Any(x => x.CreatedAtUtc > utcNow.AddSeconds(-60)))
         {
-            return IdentityAccessAppResult<RequestPasswordResetResponse>.Ok(new RequestPasswordResetResponse(true));
+            return AppResult<RequestPasswordResetResponse>.Ok(new RequestPasswordResetResponse(true));
         }
 
         foreach (var activeToken in activeTokens)
@@ -93,7 +94,7 @@ public sealed class RequestPasswordResetUseCase
             // Không lộ thông tin nhạy cảm; yêu cầu vẫn được tiếp nhận.
         }
 
-        return IdentityAccessAppResult<RequestPasswordResetResponse>.Ok(new RequestPasswordResetResponse(true));
+        return AppResult<RequestPasswordResetResponse>.Ok(new RequestPasswordResetResponse(true));
     }
 
     /// <summary>

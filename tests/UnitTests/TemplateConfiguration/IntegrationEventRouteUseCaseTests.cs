@@ -3,6 +3,7 @@ using TemplateConfiguration.Application.Abstractions;
 using TemplateConfiguration.Application.IntegrationEventRoutes;
 using TemplateConfiguration.Domain.IntegrationEventRoutes;
 using TemplateConfiguration.Domain.NotificationTemplates;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.TemplateConfiguration;
 
@@ -26,7 +27,7 @@ public sealed class IntegrationEventRouteUseCaseTests
             new CreateIntegrationEventRouteAppRequest("OrderCreated", template.Id, "Email", "Mô tả", true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.Created, result.Status);
+        Assert.Equal(AppStatus.Created, result.Status);
         Assert.NotNull(result.Value);
         Assert.Single(repository.Items);
     }
@@ -45,7 +46,7 @@ public sealed class IntegrationEventRouteUseCaseTests
             new CreateIntegrationEventRouteAppRequest("OrderCreated", null, null, null, true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.True(result.ValidationErrors.ContainsKey("mapping"));
     }
@@ -65,7 +66,7 @@ public sealed class IntegrationEventRouteUseCaseTests
             new CreateIntegrationEventRouteAppRequest("OrderCreated", Guid.NewGuid(), "Email", null, true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.Conflict, result.Status);
+        Assert.Equal(AppStatus.Conflict, result.Status);
     }
 
     /// <summary>
@@ -82,7 +83,7 @@ public sealed class IntegrationEventRouteUseCaseTests
             new CreateIntegrationEventRouteAppRequest(" ", Guid.NewGuid(), "Email", null, true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.True(result.ValidationErrors.ContainsKey("eventType"));
     }

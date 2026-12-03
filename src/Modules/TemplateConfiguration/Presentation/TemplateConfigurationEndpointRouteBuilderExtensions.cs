@@ -9,7 +9,9 @@ using TemplateConfiguration.Application;
 using TemplateConfiguration.Application.IntegrationEventRoutes;
 using TemplateConfiguration.Application.NotificationChannelConfigs;
 using TemplateConfiguration.Application.NotificationTemplates;
+using BuildingBlocks.SharedKernel.Application;
 
+using static BuildingBlocks.SharedKernel.Api.AppResultHttpMapper;
 namespace TemplateConfiguration.Presentation;
 
 /// <summary>
@@ -127,7 +129,7 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
                 request.IsActive);
 
         var result = await useCase.HandleAsync(appRequest, cancellationToken);
-        if (result.Status is TemplateConfigurationAppStatus.Ok or TemplateConfigurationAppStatus.Created && result.Value is not null)
+        if (result.Status is AppStatus.Ok or AppStatus.Created && result.Value is not null)
         {
             await RecordAuditAsync(auditLogRecorder, user, "CreateNotificationTemplate", "NotificationTemplate", result.Value.Id.ToString(), "Success", cancellationToken);
         }
@@ -162,7 +164,7 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
                 request.IsActive);
 
         var result = await useCase.HandleAsync(id, appRequest, cancellationToken);
-        if (result.Status is TemplateConfigurationAppStatus.Ok or TemplateConfigurationAppStatus.Created)
+        if (result.Status is AppStatus.Ok or AppStatus.Created)
         {
             await RecordAuditAsync(auditLogRecorder, user, "UpdateNotificationTemplate", "NotificationTemplate", id.ToString(), "Success", cancellationToken);
         }
@@ -185,7 +187,7 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
         CancellationToken cancellationToken)
     {
         var result = await useCase.HandleAsync(id, cancellationToken);
-        if (result.Status is TemplateConfigurationAppStatus.Ok or TemplateConfigurationAppStatus.Created)
+        if (result.Status is AppStatus.Ok or AppStatus.Created)
         {
             await RecordAuditAsync(auditLogRecorder, user, "DeleteNotificationTemplate", "NotificationTemplate", id.ToString(), "Success", cancellationToken);
         }
@@ -256,7 +258,7 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
                 request.IsEnabled);
 
         var result = await useCase.HandleAsync(appRequest, cancellationToken);
-        if (result.Status is TemplateConfigurationAppStatus.Ok or TemplateConfigurationAppStatus.Created && result.Value is not null)
+        if (result.Status is AppStatus.Ok or AppStatus.Created && result.Value is not null)
         {
             await RecordAuditAsync(auditLogRecorder, user, "CreateNotificationChannelConfig", "NotificationChannelConfig", result.Value.Id.ToString(), "Success", cancellationToken);
         }
@@ -288,7 +290,7 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
                 request.IsEnabled);
 
         var result = await useCase.HandleAsync(id, appRequest, cancellationToken);
-        if (result.Status is TemplateConfigurationAppStatus.Ok or TemplateConfigurationAppStatus.Created)
+        if (result.Status is AppStatus.Ok or AppStatus.Created)
         {
             await RecordAuditAsync(auditLogRecorder, user, "UpdateNotificationChannelConfig", "NotificationChannelConfig", id.ToString(), "Success", cancellationToken);
         }
@@ -311,7 +313,7 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
         CancellationToken cancellationToken)
     {
         var result = await useCase.HandleAsync(id, cancellationToken);
-        if (result.Status is TemplateConfigurationAppStatus.Ok or TemplateConfigurationAppStatus.Created)
+        if (result.Status is AppStatus.Ok or AppStatus.Created)
         {
             await RecordAuditAsync(auditLogRecorder, user, "DeleteNotificationChannelConfig", "NotificationChannelConfig", id.ToString(), "Success", cancellationToken);
         }
@@ -385,7 +387,7 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
                 request.IsActive);
 
         var result = await useCase.HandleAsync(appRequest, cancellationToken);
-        if (result.Status is TemplateConfigurationAppStatus.Ok or TemplateConfigurationAppStatus.Created && result.Value is not null)
+        if (result.Status is AppStatus.Ok or AppStatus.Created && result.Value is not null)
         {
             await RecordAuditAsync(auditLogRecorder, user, "CreateIntegrationEventRoute", "IntegrationEventRoute", result.Value.Id.ToString(), "Success", cancellationToken);
         }
@@ -419,7 +421,7 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
                 request.IsActive);
 
         var result = await useCase.HandleAsync(id, appRequest, cancellationToken);
-        if (result.Status is TemplateConfigurationAppStatus.Ok or TemplateConfigurationAppStatus.Created)
+        if (result.Status is AppStatus.Ok or AppStatus.Created)
         {
             await RecordAuditAsync(auditLogRecorder, user, "UpdateIntegrationEventRoute", "IntegrationEventRoute", id.ToString(), "Success", cancellationToken);
         }
@@ -442,7 +444,7 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
         CancellationToken cancellationToken)
     {
         var result = await useCase.HandleAsync(id, cancellationToken);
-        if (result.Status is TemplateConfigurationAppStatus.Ok or TemplateConfigurationAppStatus.Created)
+        if (result.Status is AppStatus.Ok or AppStatus.Created)
         {
             await RecordAuditAsync(auditLogRecorder, user, "DeleteIntegrationEventRoute", "IntegrationEventRoute", id.ToString(), "Success", cancellationToken);
         }
@@ -465,45 +467,6 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
         await auditLogRecorder.RecordAsync(
             new AuditLogEntry(actorUserId, actorRole, action, targetType, targetId, result),
             cancellationToken);
-    }
-
-    /// <summary>
-    /// Chuyển kết quả tầng Application sang kết quả HTTP.
-    /// </summary>
-    /// <typeparam name="T">Kiểu dữ liệu trả về.</typeparam>
-    /// <param name="result">Kết quả xử lý từ tầng Application.</param>
-    /// <param name="createdLocationFactory">Hàm tạo đường dẫn tài nguyên mới.</param>
-    /// <returns>Kết quả HTTP tương ứng.</returns>
-    private static IResult ToHttpResult<T>(TemplateConfigurationAppResult<T> result, Func<T, string>? createdLocationFactory = null)
-    {
-        return result.Status switch
-        {
-            TemplateConfigurationAppStatus.Ok => Results.Ok(result.Value),
-            TemplateConfigurationAppStatus.Created => createdLocationFactory is not null && result.Value is not null
-                ? Results.Created(createdLocationFactory(result.Value), result.Value)
-                : Results.Ok(result.Value),
-            TemplateConfigurationAppStatus.ValidationError => Results.ValidationProblem(
-                result.ValidationErrors ?? new Dictionary<string, string[]>(),
-                title: "Validation Error",
-                detail: "One or more validation errors occurred.",
-                statusCode: StatusCodes.Status400BadRequest,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.ValidationError }),
-            TemplateConfigurationAppStatus.NotFound => Results.Problem(
-                title: "Not Found",
-                detail: "The requested resource was not found.",
-                statusCode: StatusCodes.Status404NotFound,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.NotFound }),
-            TemplateConfigurationAppStatus.Conflict => Results.Problem(
-                title: "Conflict",
-                detail: "The request conflicts with the current state of the resource.",
-                statusCode: StatusCodes.Status409Conflict,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Conflict }),
-            _ => Results.Problem(
-                title: "Unexpected Error",
-                detail: "Unexpected application result status.",
-                statusCode: StatusCodes.Status500InternalServerError,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.UnexpectedError })
-        };
     }
 }
 

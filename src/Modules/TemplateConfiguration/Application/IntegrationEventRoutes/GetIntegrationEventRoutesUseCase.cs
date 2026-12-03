@@ -1,4 +1,5 @@
 using TemplateConfiguration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.IntegrationEventRoutes;
 
@@ -24,7 +25,7 @@ public sealed class GetIntegrationEventRoutesUseCase
     /// <param name="request">Yêu cầu truy vấn.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả danh sách định tuyến.</returns>
-    public async Task<TemplateConfigurationAppResult<GetIntegrationEventRoutesResponse>> HandleAsync(
+    public async Task<AppResult<GetIntegrationEventRoutesResponse>> HandleAsync(
         GetIntegrationEventRoutesAppRequest? request,
         CancellationToken cancellationToken)
     {
@@ -42,7 +43,7 @@ public sealed class GetIntegrationEventRoutesUseCase
             pageSize,
             cancellationToken);
 
-        return TemplateConfigurationAppResult<GetIntegrationEventRoutesResponse>.Ok(
+        return AppResult<GetIntegrationEventRoutesResponse>.Ok(
             new GetIntegrationEventRoutesResponse(
                 items.Select(IntegrationEventRouteMapping.ToDto).ToArray(),
                 page,

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.IntegrationClientCredentials;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.IntegrationClientCredentials;
 
@@ -37,14 +38,14 @@ public sealed class CreateIntegrationClientCredentialUseCase
     /// <param name="request">Yêu cầu tạo credential.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả tạo credential.</returns>
-    public async Task<IdentityAccessAppResult<CreatedIntegrationClientCredentialResponse>> HandleAsync(
+    public async Task<AppResult<CreatedIntegrationClientCredentialResponse>> HandleAsync(
         Guid userAccountId,
         CreateIntegrationClientCredentialAppRequest? request,
         CancellationToken cancellationToken)
     {
         if (userAccountId == Guid.Empty)
         {
-            return IdentityAccessAppResult<CreatedIntegrationClientCredentialResponse>.Validation(new Dictionary<string, string[]>
+            return AppResult<CreatedIntegrationClientCredentialResponse>.Validation(new Dictionary<string, string[]>
             {
                 ["userAccountId"] = ["UserAccountId is required."]
             });
@@ -55,12 +56,12 @@ public sealed class CreateIntegrationClientCredentialUseCase
         var account = await _userAccountRepository.GetByIdAsync(userAccountId, cancellationToken);
         if (account is null || account.Status == UserAccountStatus.Deleted)
         {
-            return IdentityAccessAppResult<CreatedIntegrationClientCredentialResponse>.NotFound();
+            return AppResult<CreatedIntegrationClientCredentialResponse>.NotFound();
         }
 
         if (account.Role != UserRole.IntegrationClient)
         {
-            return IdentityAccessAppResult<CreatedIntegrationClientCredentialResponse>.Validation(new Dictionary<string, string[]>
+            return AppResult<CreatedIntegrationClientCredentialResponse>.Validation(new Dictionary<string, string[]>
             {
                 ["role"] = ["Account must have IntegrationClient role."]
             });
@@ -72,7 +73,7 @@ public sealed class CreateIntegrationClientCredentialUseCase
 
         if (await _credentialRepository.ExistsByClientIdAsync(clientId, null, cancellationToken))
         {
-            return IdentityAccessAppResult<CreatedIntegrationClientCredentialResponse>.Conflict();
+            return AppResult<CreatedIntegrationClientCredentialResponse>.Conflict();
         }
 
         var plainSecret = GenerateSecret();
@@ -89,7 +90,7 @@ public sealed class CreateIntegrationClientCredentialUseCase
         var response = new CreatedIntegrationClientCredentialResponse(
             IntegrationClientCredentialMapping.ToDto(credential),
             plainSecret);
-        return IdentityAccessAppResult<CreatedIntegrationClientCredentialResponse>.Created(response);
+        return AppResult<CreatedIntegrationClientCredentialResponse>.Created(response);
     }
 
     /// <summary>

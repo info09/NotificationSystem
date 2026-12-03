@@ -3,6 +3,7 @@ using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Application.PasswordReset;
 using IdentityAccess.Domain.PasswordResetTokens;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.IdentityAccess;
 
@@ -22,7 +23,7 @@ public sealed class PasswordResetUseCaseTests
 
         var result = await useCase.HandleAsync(new RequestPasswordResetAppRequest("admin@example.com"), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.True(result.Value!.Accepted);
         Assert.Single(tokenRepo.Tokens);
         Assert.Equal(account.Email, emailSender.LastToEmail);
@@ -36,7 +37,7 @@ public sealed class PasswordResetUseCaseTests
 
         var result = await useCase.HandleAsync(new RequestPasswordResetAppRequest("unknown@example.com"), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.True(result.Value!.Accepted);
     }
 
@@ -52,7 +53,7 @@ public sealed class PasswordResetUseCaseTests
 
         var result = await useCase.HandleAsync(new ConfirmPasswordResetAppRequest(rawToken, "NewPassword123!"), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.True(result.Value!.Reset);
         Assert.Equal("HASHED:NewPassword123!", account.PasswordHash);
         Assert.True(token.IsUsed());
@@ -68,7 +69,7 @@ public sealed class PasswordResetUseCaseTests
 
         var result = await useCase.HandleAsync(new ConfirmPasswordResetAppRequest(rawToken, "NewPassword123!"), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.Contains("token", result.ValidationErrors!.Keys);
     }

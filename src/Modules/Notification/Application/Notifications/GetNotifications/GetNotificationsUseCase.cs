@@ -1,5 +1,6 @@
 using NotificationChannel = global::Notification.Domain.NotificationChannel;
 using NotificationStatus = global::Notification.Domain.NotificationStatus;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Notification.Application.Notifications.GetNotifications;
 
@@ -27,7 +28,7 @@ public sealed class GetNotificationsUseCase
     /// <param name="request">Yêu cầu lấy danh sách Thông báo.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả danh sách Thông báo.</returns>
-    public async Task<NotificationAppResult<GetNotificationsResponseDto>> HandleAsync(
+    public async Task<AppResult<GetNotificationsResponseDto>> HandleAsync(
         GetNotificationsAppRequest request,
         CancellationToken cancellationToken)
     {
@@ -104,7 +105,7 @@ public sealed class GetNotificationsUseCase
 
         if (errors.Count > 0)
         {
-            return NotificationAppResult<GetNotificationsResponseDto>.Validation(errors);
+            return AppResult<GetNotificationsResponseDto>.Validation(errors);
         }
 
         var scopeRestriction = NotificationAccess.GetScopeRestriction(request.Caller);
@@ -125,6 +126,6 @@ public sealed class GetNotificationsUseCase
             request.Page,
             request.PageSize);
 
-        return NotificationAppResult<GetNotificationsResponseDto>.Ok(response);
+        return AppResult<GetNotificationsResponseDto>.Ok(response);
     }
 }

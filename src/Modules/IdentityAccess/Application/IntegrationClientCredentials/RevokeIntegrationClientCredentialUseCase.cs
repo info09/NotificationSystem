@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.IntegrationClientCredentials;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.IntegrationClientCredentials;
 
@@ -26,7 +27,7 @@ public sealed class RevokeIntegrationClientCredentialUseCase
     /// <param name="credentialId">Mã định danh credential.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả vô hiệu hóa credential.</returns>
-    public async Task<IdentityAccessAppResult<IntegrationClientCredentialDto>> HandleAsync(
+    public async Task<AppResult<IntegrationClientCredentialDto>> HandleAsync(
         Guid userAccountId,
         Guid credentialId,
         CancellationToken cancellationToken)
@@ -44,17 +45,17 @@ public sealed class RevokeIntegrationClientCredentialUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<IntegrationClientCredentialDto>.Validation(errors);
+            return AppResult<IntegrationClientCredentialDto>.Validation(errors);
         }
 
         var credential = await _credentialRepository.GetByIdAsync(credentialId, cancellationToken);
         if (credential is null || credential.UserAccountId != userAccountId)
         {
-            return IdentityAccessAppResult<IntegrationClientCredentialDto>.NotFound();
+            return AppResult<IntegrationClientCredentialDto>.NotFound();
         }
 
         credential.Revoke();
         await _credentialRepository.SaveChangesAsync(cancellationToken);
-        return IdentityAccessAppResult<IntegrationClientCredentialDto>.Ok(IntegrationClientCredentialMapping.ToDto(credential));
+        return AppResult<IntegrationClientCredentialDto>.Ok(IntegrationClientCredentialMapping.ToDto(credential));
     }
 }

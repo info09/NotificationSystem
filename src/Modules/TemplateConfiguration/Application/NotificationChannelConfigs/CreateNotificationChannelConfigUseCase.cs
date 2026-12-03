@@ -1,5 +1,6 @@
 using TemplateConfiguration.Application.Abstractions;
 using TemplateConfiguration.Domain.NotificationChannelConfigs;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.NotificationChannelConfigs;
 
@@ -31,7 +32,7 @@ public sealed class CreateNotificationChannelConfigUseCase
     /// <param name="request">Yêu cầu tạo cấu hình.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả tạo cấu hình.</returns>
-    public async Task<TemplateConfigurationAppResult<NotificationChannelConfigDto>> HandleAsync(
+    public async Task<AppResult<NotificationChannelConfigDto>> HandleAsync(
         CreateNotificationChannelConfigAppRequest? request,
         CancellationToken cancellationToken)
     {
@@ -39,7 +40,7 @@ public sealed class CreateNotificationChannelConfigUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Validation(errors);
+            return AppResult<NotificationChannelConfigDto>.Validation(errors);
         }
 
         var channel = request.Channel?.Trim();
@@ -61,13 +62,13 @@ public sealed class CreateNotificationChannelConfigUseCase
 
         if (errors.Count > 0)
         {
-            return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Validation(errors);
+            return AppResult<NotificationChannelConfigDto>.Validation(errors);
         }
 
         var normalizedChannel = NormalizeChannel(channel!);
         if (await _repository.ExistsByChannelAsync(normalizedChannel, null, cancellationToken))
         {
-            return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Conflict();
+            return AppResult<NotificationChannelConfigDto>.Conflict();
         }
 
         var config = NotificationChannelConfig.Create(
@@ -80,7 +81,7 @@ public sealed class CreateNotificationChannelConfigUseCase
         await _repository.AddAsync(config, cancellationToken);
         await _repository.SaveChangesAsync(cancellationToken);
 
-        return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Created(NotificationChannelConfigMapping.ToDto(config));
+        return AppResult<NotificationChannelConfigDto>.Created(NotificationChannelConfigMapping.ToDto(config));
     }
 
     private static string NormalizeChannel(string channel) =>

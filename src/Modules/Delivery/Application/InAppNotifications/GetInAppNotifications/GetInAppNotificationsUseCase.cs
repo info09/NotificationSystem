@@ -1,4 +1,5 @@
 using Delivery.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Delivery.Application.InAppNotifications.GetInAppNotifications;
 
@@ -26,7 +27,7 @@ public sealed class GetInAppNotificationsUseCase
     /// <param name="query">Truy vấn lấy danh sách.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả danh sách Thông báo trong ứng dụng.</returns>
-    public async Task<InAppNotificationAppResult<GetInAppNotificationsResponseDto>> HandleAsync(
+    public async Task<AppResult<GetInAppNotificationsResponseDto>> HandleAsync(
         GetInAppNotificationsQuery query,
         CancellationToken cancellationToken)
     {
@@ -50,7 +51,7 @@ public sealed class GetInAppNotificationsUseCase
 
         if (errors.Count > 0)
         {
-            return InAppNotificationAppResult<GetInAppNotificationsResponseDto>.Validation(errors);
+            return AppResult<GetInAppNotificationsResponseDto>.Validation(errors);
         }
 
         var (items, totalCount) = await _repository.GetPagedAsync(
@@ -66,6 +67,6 @@ public sealed class GetInAppNotificationsUseCase
             query.Page,
             query.PageSize);
 
-        return InAppNotificationAppResult<GetInAppNotificationsResponseDto>.Ok(response);
+        return AppResult<GetInAppNotificationsResponseDto>.Ok(response);
     }
 }

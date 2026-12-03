@@ -1,6 +1,7 @@
 using Delivery.Application.Abstractions;
 using Delivery.Application.Email;
 using Delivery.Application.InAppNotifications.CreateInAppNotification;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Delivery.Infrastructure.Dispatching;
 
@@ -49,7 +50,7 @@ public sealed class NotificationChannelDispatcher : INotificationChannelDispatch
                 new CreateInAppNotificationCommand(request.NotificationId, request.Recipient, "Notification", request.Content),
                 cancellationToken);
 
-            if (result.Status == Application.InAppNotifications.InAppNotificationAppStatus.ValidationError)
+            if (result.Status == AppStatus.ValidationError)
             {
                 var message = string.Join("; ", result.ValidationErrors?.SelectMany(x => x.Value) ?? []);
                 throw new ArgumentException(string.IsNullOrWhiteSpace(message) ? "Invalid in-app notification dispatch request." : message);

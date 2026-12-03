@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Routing;
 using System.Security.Claims;
 using static IdentityAccess.Presentation.IdentityAccessEndpointHelpers;
 
+using static BuildingBlocks.SharedKernel.Api.AppResultHttpMapper;
 namespace IdentityAccess.Presentation;
 
 /// <summary>

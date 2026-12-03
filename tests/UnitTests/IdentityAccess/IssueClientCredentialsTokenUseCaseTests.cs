@@ -3,6 +3,7 @@ using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Application.IntegrationClientCredentials;
 using IdentityAccess.Domain.IntegrationClientCredentials;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.IdentityAccess;
 
@@ -24,7 +25,7 @@ public sealed class IssueClientCredentialsTokenUseCaseTests
 
         var result = await useCase.HandleAsync(new IssueClientCredentialsTokenAppRequest("client-1", "secret"), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.NotNull(result.Value);
         Assert.Equal("token-value", result.Value!.AccessToken);
         Assert.Equal("Bearer", result.Value.TokenType);
@@ -43,7 +44,7 @@ public sealed class IssueClientCredentialsTokenUseCaseTests
 
         var result = await useCase.HandleAsync(new IssueClientCredentialsTokenAppRequest("client-1", "wrong"), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Unauthorized, result.Status);
+        Assert.Equal(AppStatus.Unauthorized, result.Status);
     }
 
     [Fact]
@@ -60,7 +61,7 @@ public sealed class IssueClientCredentialsTokenUseCaseTests
 
         var result = await useCase.HandleAsync(new IssueClientCredentialsTokenAppRequest("client-1", "secret"), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Unauthorized, result.Status);
+        Assert.Equal(AppStatus.Unauthorized, result.Status);
     }
 
     private sealed class FakeJwtTokenIssuer : IJwtTokenIssuer

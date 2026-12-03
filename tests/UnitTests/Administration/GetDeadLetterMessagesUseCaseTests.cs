@@ -1,5 +1,6 @@
 using Administration.Application;
 using Administration.Application.DeadLetterQueue;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.Administration;
 
@@ -15,7 +16,7 @@ public sealed class GetDeadLetterMessagesUseCaseTests
 
         var result = await useCase.HandleAsync("invalid.queue", 10, CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
     }
 
@@ -33,7 +34,7 @@ public sealed class GetDeadLetterMessagesUseCaseTests
 
         var result = await useCase.HandleAsync("notifications.email.dlq", 10, CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.NotNull(result.Value);
         Assert.Single(result.Value!.Items);
     }

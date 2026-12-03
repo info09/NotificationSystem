@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using System.Security.Claims;
+using BuildingBlocks.SharedKernel.Application;
 
+using static BuildingBlocks.SharedKernel.Api.AppResultHttpMapper;
 namespace Administration.Presentation;
 
 /// <summary>
@@ -152,41 +154,5 @@ public static class AdministrationEndpointRouteBuilderExtensions
         var correlationId = user.FindFirstValue("correlation_id");
 
         return new AdministrationCallerContext(subject, roles, correlationId);
-    }
-
-    /// <summary>
-    /// Chuyển kết quả tầng Application sang kết quả HTTP.
-    /// </summary>
-    /// <typeparam name="T">Kiểu dữ liệu trả về.</typeparam>
-    /// <param name="result">Kết quả xử lý từ tầng Application.</param>
-    /// <returns>Kết quả HTTP tương ứng.</returns>
-    private static IResult ToHttpResult<T>(AdministrationAppResult<T> result)
-    {
-        return result.Status switch
-        {
-            AdministrationAppStatus.Ok => Results.Ok(result.Value),
-            AdministrationAppStatus.Created => Results.Ok(result.Value),
-            AdministrationAppStatus.ValidationError => Results.ValidationProblem(
-                result.ValidationErrors ?? new Dictionary<string, string[]>(),
-                title: "Validation Error",
-                detail: "One or more validation errors occurred.",
-                statusCode: StatusCodes.Status400BadRequest,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.ValidationError }),
-            AdministrationAppStatus.NotFound => Results.Problem(
-                title: "Not Found",
-                detail: "The requested resource was not found.",
-                statusCode: StatusCodes.Status404NotFound,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.NotFound }),
-            AdministrationAppStatus.Conflict => Results.Problem(
-                title: "Conflict",
-                detail: "The request conflicts with the current state of the resource.",
-                statusCode: StatusCodes.Status409Conflict,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Conflict }),
-            _ => Results.Problem(
-                title: "Unexpected Error",
-                detail: "Unexpected application result status.",
-                statusCode: StatusCodes.Status500InternalServerError,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.UnexpectedError })
-        };
     }
 }

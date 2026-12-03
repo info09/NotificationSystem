@@ -7,6 +7,7 @@ using Delivery.Application.InAppNotifications.GetUnreadInAppNotificationCount;
 using Delivery.Application.InAppNotifications.MarkInAppNotificationAsRead;
 using Delivery.Domain.InAppNotifications;
 using Microsoft.EntityFrameworkCore;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.Delivery;
 
@@ -22,7 +23,7 @@ public sealed class InAppNotificationUseCaseTests
 
         var result = await useCase.HandleAsync(new GetInAppNotificationsQuery("user-1", false, 0, 20), CancellationToken.None);
 
-        Assert.Equal(InAppNotificationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
     }
 
     [Fact]
@@ -34,7 +35,7 @@ public sealed class InAppNotificationUseCaseTests
         var useCase = new GetInAppNotificationsUseCase(repository);
         var result = await useCase.HandleAsync(new GetInAppNotificationsQuery("user-1", false, 1, 20), CancellationToken.None);
 
-        Assert.Equal(InAppNotificationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.NotNull(result.Value);
         Assert.Single(result.Value!.Items);
     }
@@ -49,7 +50,7 @@ public sealed class InAppNotificationUseCaseTests
         var useCase = new GetInAppNotificationByIdUseCase(repository);
         var result = await useCase.HandleAsync(new GetInAppNotificationByIdQuery(entity.Id, "user-2"), CancellationToken.None);
 
-        Assert.Equal(InAppNotificationAppStatus.NotFound, result.Status);
+        Assert.Equal(AppStatus.NotFound, result.Status);
     }
 
     [Fact]
@@ -62,7 +63,7 @@ public sealed class InAppNotificationUseCaseTests
         var useCase = new GetUnreadInAppNotificationCountUseCase(repository);
         var result = await useCase.HandleAsync(new GetUnreadInAppNotificationCountQuery("user-1"), CancellationToken.None);
 
-        Assert.Equal(InAppNotificationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal(2, result.Value!.UnreadCount);
     }
 
@@ -77,7 +78,7 @@ public sealed class InAppNotificationUseCaseTests
         var useCase = new CreateInAppNotificationUseCase(repository);
         var result = await useCase.HandleAsync(new CreateInAppNotificationCommand(notificationId, "user-1", "A", "B"), CancellationToken.None);
 
-        Assert.Equal(InAppNotificationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal(existing.Id, result.Value!.Id);
         Assert.Equal(1, repository.Items.Count);
     }
@@ -92,7 +93,7 @@ public sealed class InAppNotificationUseCaseTests
         var useCase = new CreateInAppNotificationUseCase(repository);
         var result = await useCase.HandleAsync(new CreateInAppNotificationCommand(notificationId, "user-1", "A", "B"), CancellationToken.None);
 
-        Assert.Equal(InAppNotificationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal(concurrent.Id, result.Value!.Id);
         Assert.True(repository.DetachCalled);
     }
@@ -107,7 +108,7 @@ public sealed class InAppNotificationUseCaseTests
         var useCase = new MarkInAppNotificationAsReadUseCase(repository);
         var result = await useCase.HandleAsync(new MarkInAppNotificationAsReadCommand(entity.Id, "user-1"), CancellationToken.None);
 
-        Assert.Equal(InAppNotificationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal("Read", result.Value!.ReadStatus);
         Assert.NotNull(result.Value.ReadAtUtc);
     }
@@ -122,7 +123,7 @@ public sealed class InAppNotificationUseCaseTests
         var useCase = new MarkInAppNotificationAsReadUseCase(repository);
         var result = await useCase.HandleAsync(new MarkInAppNotificationAsReadCommand(entity.Id, "user-2"), CancellationToken.None);
 
-        Assert.Equal(InAppNotificationAppStatus.NotFound, result.Status);
+        Assert.Equal(AppStatus.NotFound, result.Status);
     }
 
     private sealed class FakeInAppNotificationRepository : IInAppNotificationRepository

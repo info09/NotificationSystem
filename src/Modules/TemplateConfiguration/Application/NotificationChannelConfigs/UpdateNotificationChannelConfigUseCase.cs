@@ -1,4 +1,5 @@
 using TemplateConfiguration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.NotificationChannelConfigs;
 
@@ -25,14 +26,14 @@ public sealed class UpdateNotificationChannelConfigUseCase
     /// <param name="request">Yêu cầu cập nhật.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả cập nhật cấu hình.</returns>
-    public async Task<TemplateConfigurationAppResult<NotificationChannelConfigDto>> HandleAsync(
+    public async Task<AppResult<NotificationChannelConfigDto>> HandleAsync(
         Guid id,
         UpdateNotificationChannelConfigAppRequest? request,
         CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
-            return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Validation(
+            return AppResult<NotificationChannelConfigDto>.Validation(
                 new Dictionary<string, string[]> { ["id"] = ["Id is required."] });
         }
 
@@ -40,7 +41,7 @@ public sealed class UpdateNotificationChannelConfigUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Validation(errors);
+            return AppResult<NotificationChannelConfigDto>.Validation(errors);
         }
 
         var displayName = request.DisplayName?.Trim();
@@ -51,18 +52,18 @@ public sealed class UpdateNotificationChannelConfigUseCase
 
         if (errors.Count > 0)
         {
-            return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Validation(errors);
+            return AppResult<NotificationChannelConfigDto>.Validation(errors);
         }
 
         var config = await _repository.GetByIdAsync(id, cancellationToken);
         if (config is null)
         {
-            return TemplateConfigurationAppResult<NotificationChannelConfigDto>.NotFound();
+            return AppResult<NotificationChannelConfigDto>.NotFound();
         }
 
         config.Update(displayName!, request.Description, request.IsEnabled ?? config.IsEnabled);
         await _repository.SaveChangesAsync(cancellationToken);
 
-        return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Ok(NotificationChannelConfigMapping.ToDto(config));
+        return AppResult<NotificationChannelConfigDto>.Ok(NotificationChannelConfigMapping.ToDto(config));
     }
 }

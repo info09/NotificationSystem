@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.IntegrationClientCredentials;
 
@@ -30,13 +31,13 @@ public sealed class GetIntegrationClientCredentialsUseCase
     /// <param name="userAccountId">Mã định danh tài khoản.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả danh sách credential.</returns>
-    public async Task<IdentityAccessAppResult<IReadOnlyList<IntegrationClientCredentialDto>>> HandleAsync(
+    public async Task<AppResult<IReadOnlyList<IntegrationClientCredentialDto>>> HandleAsync(
         Guid userAccountId,
         CancellationToken cancellationToken)
     {
         if (userAccountId == Guid.Empty)
         {
-            return IdentityAccessAppResult<IReadOnlyList<IntegrationClientCredentialDto>>.Validation(new Dictionary<string, string[]>
+            return AppResult<IReadOnlyList<IntegrationClientCredentialDto>>.Validation(new Dictionary<string, string[]>
             {
                 ["userAccountId"] = ["UserAccountId is required."]
             });
@@ -45,11 +46,11 @@ public sealed class GetIntegrationClientCredentialsUseCase
         var account = await _userAccountRepository.GetByIdAsync(userAccountId, cancellationToken);
         if (account is null || account.Status == UserAccountStatus.Deleted)
         {
-            return IdentityAccessAppResult<IReadOnlyList<IntegrationClientCredentialDto>>.NotFound();
+            return AppResult<IReadOnlyList<IntegrationClientCredentialDto>>.NotFound();
         }
 
         var credentials = await _credentialRepository.GetByUserAccountIdAsync(userAccountId, cancellationToken);
         var dtos = credentials.Select(IntegrationClientCredentialMapping.ToDto).ToList();
-        return IdentityAccessAppResult<IReadOnlyList<IntegrationClientCredentialDto>>.Ok(dtos);
+        return AppResult<IReadOnlyList<IntegrationClientCredentialDto>>.Ok(dtos);
     }
 }

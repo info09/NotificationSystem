@@ -11,7 +11,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using System.Security.Claims;
+using BuildingBlocks.SharedKernel.Application;
 
+using static BuildingBlocks.SharedKernel.Api.AppResultHttpMapper;
 namespace Delivery.Presentation;
 
 /// <summary>
@@ -166,76 +168,5 @@ public static class DeliveryEndpointRouteBuilderExtensions
     {
         return user.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? user.FindFirstValue("sub");
-    }
-
-    /// <summary>
-    /// Chuyển kết quả tầng Application sang kết quả HTTP.
-    /// </summary>
-    /// <typeparam name="T">Kiểu dữ liệu trả về.</typeparam>
-    /// <param name="result">Kết quả xử lý từ tầng Application.</param>
-    /// <returns>Kết quả HTTP tương ứng.</returns>
-    private static IResult ToHttpResult<T>(InAppNotificationAppResult<T> result)
-    {
-        return result.Status switch
-        {
-            InAppNotificationAppStatus.Ok => Results.Ok(result.Value),
-            InAppNotificationAppStatus.Created => Results.Ok(result.Value),
-            InAppNotificationAppStatus.ValidationError => Results.ValidationProblem(
-                result.ValidationErrors ?? new Dictionary<string, string[]>(),
-                title: "Validation Error",
-                detail: "One or more validation errors occurred.",
-                statusCode: StatusCodes.Status400BadRequest,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.ValidationError }),
-            InAppNotificationAppStatus.NotFound => Results.Problem(
-                title: "Not Found",
-                detail: "The requested resource was not found.",
-                statusCode: StatusCodes.Status404NotFound,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.NotFound }),
-            InAppNotificationAppStatus.Forbidden => Results.Problem(
-                title: "Forbidden",
-                detail: "You do not have permission to access this resource.",
-                statusCode: StatusCodes.Status403Forbidden,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Forbidden }),
-            _ => Results.Problem(
-                title: "Unexpected Error",
-                detail: "Unexpected application result status.",
-                statusCode: StatusCodes.Status500InternalServerError,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.UnexpectedError })
-        };
-    }
-
-    /// <summary>
-    /// Chuyển kết quả tầng Application lịch sử gửi sang kết quả HTTP.
-    /// </summary>
-    /// <typeparam name="T">Kiểu dữ liệu trả về.</typeparam>
-    /// <param name="result">Kết quả xử lý từ tầng Application.</param>
-    /// <returns>Kết quả HTTP tương ứng.</returns>
-    private static IResult ToHttpResult<T>(DeliveryHistoryAppResult<T> result)
-    {
-        return result.Status switch
-        {
-            DeliveryHistoryAppStatus.Ok => Results.Ok(result.Value),
-            DeliveryHistoryAppStatus.ValidationError => Results.ValidationProblem(
-                result.ValidationErrors ?? new Dictionary<string, string[]>(),
-                title: "Validation Error",
-                detail: "One or more validation errors occurred.",
-                statusCode: StatusCodes.Status400BadRequest,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.ValidationError }),
-            DeliveryHistoryAppStatus.NotFound => Results.Problem(
-                title: "Not Found",
-                detail: "The requested resource was not found.",
-                statusCode: StatusCodes.Status404NotFound,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.NotFound }),
-            DeliveryHistoryAppStatus.Forbidden => Results.Problem(
-                title: "Forbidden",
-                detail: "You do not have permission to access this resource.",
-                statusCode: StatusCodes.Status403Forbidden,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Forbidden }),
-            _ => Results.Problem(
-                title: "Unexpected Error",
-                detail: "Unexpected application result status.",
-                statusCode: StatusCodes.Status500InternalServerError,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.UnexpectedError })
-        };
     }
 }

@@ -1,4 +1,5 @@
 using TemplateConfiguration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.NotificationChannelConfigs;
 
@@ -24,24 +25,24 @@ public sealed class DeleteNotificationChannelConfigUseCase
     /// <param name="id">Mã định danh cấu hình.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả xóa cấu hình.</returns>
-    public async Task<TemplateConfigurationAppResult<bool>> HandleAsync(
+    public async Task<AppResult<bool>> HandleAsync(
         Guid id,
         CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
-            return TemplateConfigurationAppResult<bool>.Validation(
+            return AppResult<bool>.Validation(
                 new Dictionary<string, string[]> { ["id"] = ["Id is required."] });
         }
 
         var config = await _repository.GetByIdAsync(id, cancellationToken);
         if (config is null)
         {
-            return TemplateConfigurationAppResult<bool>.NotFound();
+            return AppResult<bool>.NotFound();
         }
 
         _repository.Remove(config);
         await _repository.SaveChangesAsync(cancellationToken);
-        return TemplateConfigurationAppResult<bool>.Ok(true);
+        return AppResult<bool>.Ok(true);
     }
 }

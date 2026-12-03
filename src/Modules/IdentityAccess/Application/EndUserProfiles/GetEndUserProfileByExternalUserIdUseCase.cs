@@ -1,4 +1,5 @@
 using IdentityAccess.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.EndUserProfiles;
 
@@ -24,11 +25,11 @@ public sealed class GetEndUserProfileByExternalUserIdUseCase
     /// <param name="externalUserId">Định danh hệ thống nguồn.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả truy vấn hồ sơ.</returns>
-    public async Task<IdentityAccessAppResult<EndUserProfileDto>> HandleAsync(string? externalUserId, CancellationToken cancellationToken)
+    public async Task<AppResult<EndUserProfileDto>> HandleAsync(string? externalUserId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(externalUserId))
         {
-            return IdentityAccessAppResult<EndUserProfileDto>.Validation(new Dictionary<string, string[]>
+            return AppResult<EndUserProfileDto>.Validation(new Dictionary<string, string[]>
             {
                 ["externalUserId"] = ["ExternalUserId is required."]
             });
@@ -37,9 +38,9 @@ public sealed class GetEndUserProfileByExternalUserIdUseCase
         var profile = await _endUserProfileRepository.GetByExternalUserIdAsync(externalUserId.Trim(), cancellationToken);
         if (profile is null)
         {
-            return IdentityAccessAppResult<EndUserProfileDto>.NotFound();
+            return AppResult<EndUserProfileDto>.NotFound();
         }
 
-        return IdentityAccessAppResult<EndUserProfileDto>.Ok(EndUserProfileMapping.ToDto(profile));
+        return AppResult<EndUserProfileDto>.Ok(EndUserProfileMapping.ToDto(profile));
     }
 }

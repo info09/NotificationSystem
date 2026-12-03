@@ -1,5 +1,6 @@
 using Delivery.Application.Abstractions;
 using Microsoft.Extensions.Options;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Delivery.Application.DeliveryLogs.GetNotificationDeliveryHistory;
 
@@ -32,7 +33,7 @@ public sealed class GetNotificationDeliveryHistoryUseCase
     /// <param name="query">Truy vấn lịch sử gửi.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả lịch sử gửi Thông báo.</returns>
-    public async Task<DeliveryHistoryAppResult<DeliveryHistoryResponseDto>> HandleAsync(
+    public async Task<AppResult<DeliveryHistoryResponseDto>> HandleAsync(
         GetNotificationDeliveryHistoryQuery query,
         CancellationToken cancellationToken)
     {
@@ -56,7 +57,7 @@ public sealed class GetNotificationDeliveryHistoryUseCase
 
         if (errors.Count > 0)
         {
-            return DeliveryHistoryAppResult<DeliveryHistoryResponseDto>.Validation(errors);
+            return AppResult<DeliveryHistoryResponseDto>.Validation(errors);
         }
 
         var retentionDays = _options.RetentionDays > 0 ? _options.RetentionDays : 90;
@@ -96,6 +97,6 @@ public sealed class GetNotificationDeliveryHistoryUseCase
                 query.Page,
                 query.PageSize));
 
-        return DeliveryHistoryAppResult<DeliveryHistoryResponseDto>.Ok(response);
+        return AppResult<DeliveryHistoryResponseDto>.Ok(response);
     }
 }

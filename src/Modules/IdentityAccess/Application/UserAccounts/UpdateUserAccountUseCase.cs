@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.UserAccounts;
 
@@ -31,7 +32,7 @@ public sealed class UpdateUserAccountUseCase
     /// <param name="request">Yêu cầu cập nhật.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả cập nhật.</returns>
-    public async Task<IdentityAccessAppResult<UserAccountDto>> HandleAsync(
+    public async Task<AppResult<UserAccountDto>> HandleAsync(
         Guid id,
         UpdateUserAccountAppRequest? request,
         CancellationToken cancellationToken)
@@ -45,7 +46,7 @@ public sealed class UpdateUserAccountUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return IdentityAccessAppResult<UserAccountDto>.Validation(errors);
+            return AppResult<UserAccountDto>.Validation(errors);
         }
 
         var userName = request.UserName?.Trim();
@@ -80,30 +81,30 @@ public sealed class UpdateUserAccountUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<UserAccountDto>.Validation(errors);
+            return AppResult<UserAccountDto>.Validation(errors);
         }
 
         var account = await _userAccountRepository.GetByIdAsync(id, cancellationToken);
         if (account is null || account.Status == UserAccountStatus.Deleted)
         {
-            return IdentityAccessAppResult<UserAccountDto>.NotFound();
+            return AppResult<UserAccountDto>.NotFound();
         }
 
         if (await _userAccountRepository.ExistsByUserNameAsync(userName!, id, cancellationToken))
         {
-            return IdentityAccessAppResult<UserAccountDto>.Conflict();
+            return AppResult<UserAccountDto>.Conflict();
         }
 
         if (await _userAccountRepository.ExistsByEmailAsync(email!, id, cancellationToken))
         {
-            return IdentityAccessAppResult<UserAccountDto>.Conflict();
+            return AppResult<UserAccountDto>.Conflict();
         }
 
         if (role is UserRole.SystemAdministrator or UserRole.BusinessOperator &&
             string.IsNullOrWhiteSpace(request.Password) &&
             string.IsNullOrWhiteSpace(account.PasswordHash))
         {
-            return IdentityAccessAppResult<UserAccountDto>.Validation(new Dictionary<string, string[]>
+            return AppResult<UserAccountDto>.Validation(new Dictionary<string, string[]>
             {
                 ["password"] = ["Password is required for SystemAdministrator or BusinessOperator."]
             });
@@ -118,6 +119,6 @@ public sealed class UpdateUserAccountUseCase
         }
 
         await _userAccountRepository.SaveChangesAsync(cancellationToken);
-        return IdentityAccessAppResult<UserAccountDto>.Ok(UserAccountMapping.ToDto(account));
+        return AppResult<UserAccountDto>.Ok(UserAccountMapping.ToDto(account));
     }
 }

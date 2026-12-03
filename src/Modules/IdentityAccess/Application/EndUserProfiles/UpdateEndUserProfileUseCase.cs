@@ -1,4 +1,5 @@
 using IdentityAccess.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.EndUserProfiles;
 
@@ -25,14 +26,14 @@ public sealed class UpdateEndUserProfileUseCase
     /// <param name="request">Yêu cầu cập nhật.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả cập nhật hồ sơ.</returns>
-    public async Task<IdentityAccessAppResult<EndUserProfileDto>> HandleAsync(
+    public async Task<AppResult<EndUserProfileDto>> HandleAsync(
         Guid id,
         UpdateEndUserProfileAppRequest? request,
         CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
-            return IdentityAccessAppResult<EndUserProfileDto>.Validation(new Dictionary<string, string[]>
+            return AppResult<EndUserProfileDto>.Validation(new Dictionary<string, string[]>
             {
                 ["id"] = ["Id is required."]
             });
@@ -42,7 +43,7 @@ public sealed class UpdateEndUserProfileUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return IdentityAccessAppResult<EndUserProfileDto>.Validation(errors);
+            return AppResult<EndUserProfileDto>.Validation(errors);
         }
 
         var displayName = request.DisplayName?.Trim();
@@ -53,18 +54,18 @@ public sealed class UpdateEndUserProfileUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<EndUserProfileDto>.Validation(errors);
+            return AppResult<EndUserProfileDto>.Validation(errors);
         }
 
         var profile = await _endUserProfileRepository.GetByIdAsync(id, cancellationToken);
         if (profile is null)
         {
-            return IdentityAccessAppResult<EndUserProfileDto>.NotFound();
+            return AppResult<EndUserProfileDto>.NotFound();
         }
 
         profile.Update(displayName!, request.Email, request.PhoneNumber);
         await _endUserProfileRepository.SaveChangesAsync(cancellationToken);
 
-        return IdentityAccessAppResult<EndUserProfileDto>.Ok(EndUserProfileMapping.ToDto(profile));
+        return AppResult<EndUserProfileDto>.Ok(EndUserProfileMapping.ToDto(profile));
     }
 }

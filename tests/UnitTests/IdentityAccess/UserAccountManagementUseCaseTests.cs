@@ -4,6 +4,7 @@ using IdentityAccess.Application.IntegrationClientCredentials;
 using IdentityAccess.Application.UserAccounts;
 using IdentityAccess.Domain.IntegrationClientCredentials;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.IdentityAccess;
 
@@ -21,7 +22,7 @@ public sealed class UserAccountManagementUseCaseTests
 
         var result = await useCase.HandleAsync(account.Id, new IdentityAccessCallerContext(account.Id.ToString(), ["SystemAdministrator"]), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
     }
 
     [Fact]
@@ -33,7 +34,7 @@ public sealed class UserAccountManagementUseCaseTests
 
         var result = await useCase.HandleAsync(account.Id, new IdentityAccessCallerContext(Guid.NewGuid().ToString(), ["SystemAdministrator"]), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal(UserAccountStatus.Deleted, account.Status);
         Assert.Equal(1, repository.SaveChangesCallCount);
     }
@@ -48,7 +49,7 @@ public sealed class UserAccountManagementUseCaseTests
 
         var result = await useCase.HandleAsync(account.Id, new CreateIntegrationClientCredentialAppRequest(null, null), CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Created, result.Status);
+        Assert.Equal(AppStatus.Created, result.Status);
         Assert.NotNull(result.Value);
         Assert.False(string.IsNullOrWhiteSpace(result.Value!.ClientSecret));
         Assert.NotNull(credRepo.AddedCredential);
@@ -66,7 +67,7 @@ public sealed class UserAccountManagementUseCaseTests
 
         var result = await useCase.HandleAsync(accountId, credential.Id, CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
     }
 
     private sealed class FakeCredentialHasher : ICredentialHasher

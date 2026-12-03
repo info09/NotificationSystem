@@ -6,7 +6,9 @@ using IntegrationMessaging.Application.IntegrationEvents;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using BuildingBlocks.SharedKernel.Application;
 
+using static BuildingBlocks.SharedKernel.Api.AppResultHttpMapper;
 namespace IntegrationMessaging.Presentation;
 
 /// <summary>
@@ -57,45 +59,6 @@ public static class IntegrationMessagingEndpointRouteBuilderExtensions
 
         var result = await useCase.HandleAsync(appRequest, cancellationToken);
         return ToHttpResult(result, value => $"/api/integration-events/{value.Id}");
-    }
-
-    /// <summary>
-    /// Chuyển kết quả tầng Application sang kết quả HTTP.
-    /// </summary>
-    /// <typeparam name="T">Kiểu dữ liệu trả về.</typeparam>
-    /// <param name="result">Kết quả xử lý từ tầng Application.</param>
-    /// <param name="createdLocationFactory">Hàm tạo đường dẫn tài nguyên mới.</param>
-    /// <returns>Kết quả HTTP tương ứng.</returns>
-    private static IResult ToHttpResult<T>(IntegrationMessagingAppResult<T> result, Func<T, string>? createdLocationFactory = null)
-    {
-        return result.Status switch
-        {
-            IntegrationMessagingAppStatus.Ok => Results.Ok(result.Value),
-            IntegrationMessagingAppStatus.Created => createdLocationFactory is not null && result.Value is not null
-                ? Results.Created(createdLocationFactory(result.Value), result.Value)
-                : Results.Ok(result.Value),
-            IntegrationMessagingAppStatus.ValidationError => Results.ValidationProblem(
-                result.ValidationErrors ?? new Dictionary<string, string[]>(),
-                title: "Validation Error",
-                detail: "One or more validation errors occurred.",
-                statusCode: StatusCodes.Status400BadRequest,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.ValidationError }),
-            IntegrationMessagingAppStatus.NotFound => Results.Problem(
-                title: "Not Found",
-                detail: "The requested resource was not found.",
-                statusCode: StatusCodes.Status404NotFound,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.NotFound }),
-            IntegrationMessagingAppStatus.Conflict => Results.Problem(
-                title: "Conflict",
-                detail: "The requested operation conflicts with the current state.",
-                statusCode: StatusCodes.Status409Conflict,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Conflict }),
-            _ => Results.Problem(
-                title: "Unexpected Error",
-                detail: "Unexpected application result status.",
-                statusCode: StatusCodes.Status500InternalServerError,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.UnexpectedError })
-        };
     }
 }
 

@@ -1,3 +1,5 @@
+using BuildingBlocks.SharedKernel.Application;
+
 namespace Administration.Application.Dashboard;
 
 using Administration.Application.Abstractions;
@@ -39,7 +41,7 @@ public sealed class GetDashboardSummaryUseCase
     /// </summary>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả tổng hợp dữ liệu Tổng quan.</returns>
-    public async Task<AdministrationAppResult<DashboardSummaryResponse>> HandleAsync(CancellationToken cancellationToken)
+    public async Task<AppResult<DashboardSummaryResponse>> HandleAsync(CancellationToken cancellationToken)
     {
         var notificationsTask = GetNotificationSummaryAsync(cancellationToken);
         var deadLetterQueuesTask = GetDeadLetterQueueSummariesAsync(cancellationToken);
@@ -52,7 +54,7 @@ public sealed class GetDashboardSummaryUseCase
             await deadLetterQueuesTask,
             await healthTask);
 
-        return AdministrationAppResult<DashboardSummaryResponse>.Ok(response);
+        return AppResult<DashboardSummaryResponse>.Ok(response);
     }
 
     /// <summary>

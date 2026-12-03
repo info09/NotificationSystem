@@ -2,6 +2,7 @@ using IdentityAccess.Application;
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Application.EndUserProfiles;
 using IdentityAccess.Domain.EndUserProfiles;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.IdentityAccess;
 
@@ -23,7 +24,7 @@ public sealed class EndUserProfileUseCaseTests
             new CreateEndUserProfileAppRequest("ext-1", "User 1", "u1@example.com", "0123"),
             CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Created, result.Status);
+        Assert.Equal(AppStatus.Created, result.Status);
         Assert.NotNull(result.Value);
         Assert.Equal("ext-1", result.Value!.ExternalUserId);
         Assert.Single(repository.Items);
@@ -43,7 +44,7 @@ public sealed class EndUserProfileUseCaseTests
             new CreateEndUserProfileAppRequest("ext-1", "User 2", null, null),
             CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Conflict, result.Status);
+        Assert.Equal(AppStatus.Conflict, result.Status);
     }
 
     /// <summary>
@@ -57,7 +58,7 @@ public sealed class EndUserProfileUseCaseTests
 
         var result = await useCase.HandleAsync("missing", CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.NotFound, result.Status);
+        Assert.Equal(AppStatus.NotFound, result.Status);
     }
 
     /// <summary>
@@ -72,7 +73,7 @@ public sealed class EndUserProfileUseCaseTests
 
         var result = await useCase.HandleAsync(profile.Id, CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal("Locked", result.Value!.Status);
     }
 

@@ -1,6 +1,7 @@
 using DomainNotification = global::Notification.Domain.Notification;
 using NotificationChannel = global::Notification.Domain.NotificationChannel;
 using Recipient = global::Notification.Domain.Recipient;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Notification.Application.Notifications.CreateNotification;
 
@@ -31,13 +32,13 @@ public sealed class CreateNotificationUseCase
     /// <param name="request">Yêu cầu tạo Thông báo.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả tạo Thông báo.</returns>
-    public async Task<NotificationAppResult<CreateNotificationResponseDto>> HandleAsync(
+    public async Task<AppResult<CreateNotificationResponseDto>> HandleAsync(
         CreateNotificationAppRequest? request,
         CancellationToken cancellationToken)
     {
         if (request is null)
         {
-            return NotificationAppResult<CreateNotificationResponseDto>.Validation(
+            return AppResult<CreateNotificationResponseDto>.Validation(
                 new Dictionary<string, string[]>
                 {
                     ["request"] = ["Request body is required."]
@@ -73,13 +74,13 @@ public sealed class CreateNotificationUseCase
 
         if (errors.Count > 0)
         {
-            return NotificationAppResult<CreateNotificationResponseDto>.Validation(errors);
+            return AppResult<CreateNotificationResponseDto>.Validation(errors);
         }
 
         var idempotencyScope = request.Caller?.Subject;
         if (string.IsNullOrWhiteSpace(idempotencyScope))
         {
-            return NotificationAppResult<CreateNotificationResponseDto>.Validation(
+            return AppResult<CreateNotificationResponseDto>.Validation(
                 new Dictionary<string, string[]>
                 {
                     ["idempotencyScope"] = ["Authenticated caller scope could not be determined."]
@@ -99,12 +100,12 @@ public sealed class CreateNotificationUseCase
             var result = await CreateAsync(command, cancellationToken);
             var response = new CreateNotificationResponseDto(result.Notification.Id, result.Notification.Status.ToString());
             return result.Created
-                ? NotificationAppResult<CreateNotificationResponseDto>.Created(response)
-                : NotificationAppResult<CreateNotificationResponseDto>.Ok(response);
+                ? AppResult<CreateNotificationResponseDto>.Created(response)
+                : AppResult<CreateNotificationResponseDto>.Ok(response);
         }
         catch (ArgumentException ex)
         {
-            return NotificationAppResult<CreateNotificationResponseDto>.Validation(
+            return AppResult<CreateNotificationResponseDto>.Validation(
                 new Dictionary<string, string[]>
                 {
                     ["request"] = [ex.Message]

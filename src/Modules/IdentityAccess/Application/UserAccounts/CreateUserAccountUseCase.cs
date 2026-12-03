@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.UserAccounts;
 
@@ -30,7 +31,7 @@ public sealed class CreateUserAccountUseCase
     /// <param name="request">Yêu cầu tạo tài khoản.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả tạo tài khoản.</returns>
-    public async Task<IdentityAccessAppResult<UserAccountDto>> HandleAsync(
+    public async Task<AppResult<UserAccountDto>> HandleAsync(
         CreateUserAccountAppRequest? request,
         CancellationToken cancellationToken)
     {
@@ -38,7 +39,7 @@ public sealed class CreateUserAccountUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return IdentityAccessAppResult<UserAccountDto>.Validation(errors);
+            return AppResult<UserAccountDto>.Validation(errors);
         }
 
         var userName = request.UserName?.Trim();
@@ -79,17 +80,17 @@ public sealed class CreateUserAccountUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<UserAccountDto>.Validation(errors);
+            return AppResult<UserAccountDto>.Validation(errors);
         }
 
         if (await _userAccountRepository.ExistsByUserNameAsync(userName!, null, cancellationToken))
         {
-            return IdentityAccessAppResult<UserAccountDto>.Conflict();
+            return AppResult<UserAccountDto>.Conflict();
         }
 
         if (await _userAccountRepository.ExistsByEmailAsync(email!, null, cancellationToken))
         {
-            return IdentityAccessAppResult<UserAccountDto>.Conflict();
+            return AppResult<UserAccountDto>.Conflict();
         }
 
         var passwordHash = string.IsNullOrWhiteSpace(request.Password)
@@ -107,6 +108,6 @@ public sealed class CreateUserAccountUseCase
         await _userAccountRepository.AddAsync(account, cancellationToken);
         await _userAccountRepository.SaveChangesAsync(cancellationToken);
 
-        return IdentityAccessAppResult<UserAccountDto>.Created(UserAccountMapping.ToDto(account));
+        return AppResult<UserAccountDto>.Created(UserAccountMapping.ToDto(account));
     }
 }

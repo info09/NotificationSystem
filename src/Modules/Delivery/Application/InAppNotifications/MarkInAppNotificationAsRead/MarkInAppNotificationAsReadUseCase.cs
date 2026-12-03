@@ -1,4 +1,5 @@
 using Delivery.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Delivery.Application.InAppNotifications.MarkInAppNotificationAsRead;
 
@@ -24,7 +25,7 @@ public sealed class MarkInAppNotificationAsReadUseCase
     /// <param name="command">Lệnh đánh dấu đã đọc.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả Thông báo trong ứng dụng sau khi cập nhật.</returns>
-    public async Task<InAppNotificationAppResult<InAppNotificationResponseDto>> HandleAsync(
+    public async Task<AppResult<InAppNotificationResponseDto>> HandleAsync(
         MarkInAppNotificationAsReadCommand command,
         CancellationToken cancellationToken)
     {
@@ -32,19 +33,19 @@ public sealed class MarkInAppNotificationAsReadUseCase
 
         if (string.IsNullOrWhiteSpace(command.RecipientUserId))
         {
-            return InAppNotificationAppResult<InAppNotificationResponseDto>.Validation(
+            return AppResult<InAppNotificationResponseDto>.Validation(
                 new Dictionary<string, string[]> { ["recipientUserId"] = ["Recipient user id is required."] });
         }
 
         var entity = await _repository.GetTrackedByIdForRecipientAsync(command.Id, command.RecipientUserId.Trim(), cancellationToken);
         if (entity is null)
         {
-            return InAppNotificationAppResult<InAppNotificationResponseDto>.NotFound();
+            return AppResult<InAppNotificationResponseDto>.NotFound();
         }
 
         entity.MarkAsRead();
         await _repository.SaveChangesAsync(cancellationToken);
 
-        return InAppNotificationAppResult<InAppNotificationResponseDto>.Ok(InAppNotificationMapper.ToResponse(entity));
+        return AppResult<InAppNotificationResponseDto>.Ok(InAppNotificationMapper.ToResponse(entity));
     }
 }

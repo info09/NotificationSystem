@@ -3,6 +3,7 @@ using Delivery.Application.DeliveryLogs;
 using Delivery.Application.DeliveryLogs.GetNotificationDeliveryHistory;
 using Delivery.Domain.DeliveryLogs;
 using Microsoft.Extensions.Options;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.Delivery;
 
@@ -23,7 +24,7 @@ public sealed class GetNotificationDeliveryHistoryUseCaseTests
             new GetNotificationDeliveryHistoryQuery(Guid.Empty),
             CancellationToken.None);
 
-        Assert.Equal(DeliveryHistoryAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.True(result.ValidationErrors.ContainsKey("notificationId"));
     }
@@ -40,7 +41,7 @@ public sealed class GetNotificationDeliveryHistoryUseCaseTests
             new GetNotificationDeliveryHistoryQuery(Guid.NewGuid(), Page: 0, PageSize: 101),
             CancellationToken.None);
 
-        Assert.Equal(DeliveryHistoryAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.True(result.ValidationErrors.ContainsKey("page"));
         Assert.True(result.ValidationErrors.ContainsKey("pageSize"));
@@ -78,7 +79,7 @@ public sealed class GetNotificationDeliveryHistoryUseCaseTests
             new GetNotificationDeliveryHistoryQuery(notificationId, "Email", "Success", 2, 10),
             CancellationToken.None);
 
-        Assert.Equal(DeliveryHistoryAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.NotNull(result.Value);
         Assert.Single(result.Value!.Logs);
         Assert.Single(result.Value.Attempts.Items);
@@ -106,7 +107,7 @@ public sealed class GetNotificationDeliveryHistoryUseCaseTests
             new GetNotificationDeliveryHistoryQuery(Guid.NewGuid()),
             CancellationToken.None);
 
-        Assert.Equal(DeliveryHistoryAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.True(repository.LastFromUtc <= DateTime.UtcNow.AddDays(-89));
         Assert.True(repository.LastFromUtc >= DateTime.UtcNow.AddDays(-91));
     }

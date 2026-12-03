@@ -1,4 +1,5 @@
 using TemplateConfiguration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.NotificationChannelConfigs;
 
@@ -24,22 +25,22 @@ public sealed class GetNotificationChannelConfigByIdUseCase
     /// <param name="id">Mã định danh cấu hình.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả chi tiết cấu hình.</returns>
-    public async Task<TemplateConfigurationAppResult<NotificationChannelConfigDto>> HandleAsync(
+    public async Task<AppResult<NotificationChannelConfigDto>> HandleAsync(
         Guid id,
         CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
-            return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Validation(
+            return AppResult<NotificationChannelConfigDto>.Validation(
                 new Dictionary<string, string[]> { ["id"] = ["Id is required."] });
         }
 
         var config = await _repository.GetByIdAsync(id, cancellationToken);
         if (config is null)
         {
-            return TemplateConfigurationAppResult<NotificationChannelConfigDto>.NotFound();
+            return AppResult<NotificationChannelConfigDto>.NotFound();
         }
 
-        return TemplateConfigurationAppResult<NotificationChannelConfigDto>.Ok(NotificationChannelConfigMapping.ToDto(config));
+        return AppResult<NotificationChannelConfigDto>.Ok(NotificationChannelConfigMapping.ToDto(config));
     }
 }

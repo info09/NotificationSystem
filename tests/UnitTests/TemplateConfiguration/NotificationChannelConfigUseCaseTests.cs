@@ -2,6 +2,7 @@ using TemplateConfiguration.Application;
 using TemplateConfiguration.Application.Abstractions;
 using TemplateConfiguration.Application.NotificationChannelConfigs;
 using TemplateConfiguration.Domain.NotificationChannelConfigs;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.TemplateConfiguration;
 
@@ -23,7 +24,7 @@ public sealed class NotificationChannelConfigUseCaseTests
             new CreateNotificationChannelConfigAppRequest("Email", "Email", "Mô tả", true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.Created, result.Status);
+        Assert.Equal(AppStatus.Created, result.Status);
         Assert.NotNull(result.Value);
         Assert.Single(repository.Items);
     }
@@ -42,7 +43,7 @@ public sealed class NotificationChannelConfigUseCaseTests
             new CreateNotificationChannelConfigAppRequest("Email", "Email 2", null, true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.Conflict, result.Status);
+        Assert.Equal(AppStatus.Conflict, result.Status);
     }
 
     /// <summary>
@@ -59,7 +60,7 @@ public sealed class NotificationChannelConfigUseCaseTests
             new UpdateNotificationChannelConfigAppRequest("Email", null, true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.NotFound, result.Status);
+        Assert.Equal(AppStatus.NotFound, result.Status);
     }
 
     /// <summary>
@@ -75,7 +76,7 @@ public sealed class NotificationChannelConfigUseCaseTests
             new CreateNotificationChannelConfigAppRequest("SMS", "SMS", null, true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
     }
 

@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.EndUserProfiles;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.EndUserProfiles;
 
@@ -25,7 +26,7 @@ public sealed class GetEndUserProfilesUseCase
     /// <param name="request">Yêu cầu truy vấn.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả truy vấn danh sách.</returns>
-    public async Task<IdentityAccessAppResult<GetEndUserProfilesResponse>> HandleAsync(
+    public async Task<AppResult<GetEndUserProfilesResponse>> HandleAsync(
         GetEndUserProfilesAppRequest request,
         CancellationToken cancellationToken)
     {
@@ -52,7 +53,7 @@ public sealed class GetEndUserProfilesUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<GetEndUserProfilesResponse>.Validation(errors);
+            return AppResult<GetEndUserProfilesResponse>.Validation(errors);
         }
 
         var (items, totalCount) = await _endUserProfileRepository.GetPagedAsync(
@@ -68,6 +69,6 @@ public sealed class GetEndUserProfilesUseCase
             pageSize,
             totalCount);
 
-        return IdentityAccessAppResult<GetEndUserProfilesResponse>.Ok(response);
+        return AppResult<GetEndUserProfilesResponse>.Ok(response);
     }
 }

@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.EndUserProfiles;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.EndUserProfiles;
 
@@ -25,7 +26,7 @@ public sealed class CreateEndUserProfileUseCase
     /// <param name="request">Yêu cầu tạo hồ sơ.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả tạo hồ sơ.</returns>
-    public async Task<IdentityAccessAppResult<EndUserProfileDto>> HandleAsync(
+    public async Task<AppResult<EndUserProfileDto>> HandleAsync(
         CreateEndUserProfileAppRequest? request,
         CancellationToken cancellationToken)
     {
@@ -33,7 +34,7 @@ public sealed class CreateEndUserProfileUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return IdentityAccessAppResult<EndUserProfileDto>.Validation(errors);
+            return AppResult<EndUserProfileDto>.Validation(errors);
         }
 
         var externalUserId = request.ExternalUserId?.Trim();
@@ -51,12 +52,12 @@ public sealed class CreateEndUserProfileUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<EndUserProfileDto>.Validation(errors);
+            return AppResult<EndUserProfileDto>.Validation(errors);
         }
 
         if (await _endUserProfileRepository.ExistsByExternalUserIdAsync(externalUserId!, null, cancellationToken))
         {
-            return IdentityAccessAppResult<EndUserProfileDto>.Conflict();
+            return AppResult<EndUserProfileDto>.Conflict();
         }
 
         var profile = EndUserProfile.Create(
@@ -69,6 +70,6 @@ public sealed class CreateEndUserProfileUseCase
         await _endUserProfileRepository.AddAsync(profile, cancellationToken);
         await _endUserProfileRepository.SaveChangesAsync(cancellationToken);
 
-        return IdentityAccessAppResult<EndUserProfileDto>.Created(EndUserProfileMapping.ToDto(profile));
+        return AppResult<EndUserProfileDto>.Created(EndUserProfileMapping.ToDto(profile));
     }
 }

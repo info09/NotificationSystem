@@ -1,4 +1,5 @@
 using TemplateConfiguration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.IntegrationEventRoutes;
 
@@ -24,22 +25,22 @@ public sealed class GetIntegrationEventRouteByIdUseCase
     /// <param name="id">Mã định danh định tuyến.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả chi tiết định tuyến.</returns>
-    public async Task<TemplateConfigurationAppResult<IntegrationEventRouteDto>> HandleAsync(
+    public async Task<AppResult<IntegrationEventRouteDto>> HandleAsync(
         Guid id,
         CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
-            return TemplateConfigurationAppResult<IntegrationEventRouteDto>.Validation(
+            return AppResult<IntegrationEventRouteDto>.Validation(
                 new Dictionary<string, string[]> { ["id"] = ["Id is required."] });
         }
 
         var route = await _repository.GetByIdAsync(id, cancellationToken);
         if (route is null)
         {
-            return TemplateConfigurationAppResult<IntegrationEventRouteDto>.NotFound();
+            return AppResult<IntegrationEventRouteDto>.NotFound();
         }
 
-        return TemplateConfigurationAppResult<IntegrationEventRouteDto>.Ok(IntegrationEventRouteMapping.ToDto(route));
+        return AppResult<IntegrationEventRouteDto>.Ok(IntegrationEventRouteMapping.ToDto(route));
     }
 }

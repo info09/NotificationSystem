@@ -1,3 +1,5 @@
+using BuildingBlocks.SharedKernel.Application;
+
 namespace Administration.Application.DeadLetterQueue;
 
 /// <summary>
@@ -29,7 +31,7 @@ public sealed class GetDeadLetterMessagesUseCase
     /// <param name="limit">Số lượng tối đa.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả truy vấn danh sách Thông điệp.</returns>
-    public async Task<AdministrationAppResult<GetDeadLetterQueueMessagesResponse>> HandleAsync(
+    public async Task<AppResult<GetDeadLetterQueueMessagesResponse>> HandleAsync(
         string? queueName,
         int? limit,
         CancellationToken cancellationToken)
@@ -49,11 +51,11 @@ public sealed class GetDeadLetterMessagesUseCase
 
         if (errors.Count > 0)
         {
-            return AdministrationAppResult<GetDeadLetterQueueMessagesResponse>.Validation(errors);
+            return AppResult<GetDeadLetterQueueMessagesResponse>.Validation(errors);
         }
 
         var items = await _gateway.GetMessagesAsync(queueName!, resolvedLimit, cancellationToken);
         var response = new GetDeadLetterQueueMessagesResponse(queueName!, items, items.Count);
-        return AdministrationAppResult<GetDeadLetterQueueMessagesResponse>.Ok(response);
+        return AppResult<GetDeadLetterQueueMessagesResponse>.Ok(response);
     }
 }

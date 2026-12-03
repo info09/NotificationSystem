@@ -1,4 +1,5 @@
 using Administration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Administration.Application.AuditLogs;
 
@@ -30,7 +31,7 @@ public sealed class GetAuditLogsUseCase
     /// <param name="pageSize">Kích thước trang.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả truy vấn Nhật ký kiểm toán.</returns>
-    public async Task<AdministrationAppResult<GetAuditLogsResponseDto>> HandleAsync(
+    public async Task<AppResult<GetAuditLogsResponseDto>> HandleAsync(
         string? action,
         string? targetType,
         string? actorUserId,
@@ -58,7 +59,7 @@ public sealed class GetAuditLogsUseCase
 
         if (errors.Count > 0)
         {
-            return AdministrationAppResult<GetAuditLogsResponseDto>.Validation(errors);
+            return AppResult<GetAuditLogsResponseDto>.Validation(errors);
         }
 
         var (items, totalCount) = await _repository.GetPagedAsync(
@@ -87,6 +88,6 @@ public sealed class GetAuditLogsUseCase
             page,
             pageSize);
 
-        return AdministrationAppResult<GetAuditLogsResponseDto>.Ok(response);
+        return AppResult<GetAuditLogsResponseDto>.Ok(response);
     }
 }

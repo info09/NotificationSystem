@@ -2,6 +2,7 @@ using Administration.Application.Abstractions;
 using Administration.Domain;
 using BuildingBlocks.SharedKernel.Notifications;
 using System.Text.Json;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Administration.Application.DeadLetterQueue;
 
@@ -49,7 +50,7 @@ public sealed class ResendDeadLetterMessageUseCase
     /// <param name="caller">Ngữ cảnh người gọi.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả gửi lại Thông điệp.</returns>
-    public async Task<AdministrationAppResult<ResendDeadLetterMessageResponse>> HandleAsync(
+    public async Task<AppResult<ResendDeadLetterMessageResponse>> HandleAsync(
         string? queueName,
         string? messageId,
         ResendDeadLetterMessageRequest? request,
@@ -79,7 +80,7 @@ public sealed class ResendDeadLetterMessageUseCase
 
         if (errors.Count > 0)
         {
-            return AdministrationAppResult<ResendDeadLetterMessageResponse>.Validation(errors);
+            return AppResult<ResendDeadLetterMessageResponse>.Validation(errors);
         }
 
         var normalizedQueue = queueName!.Trim();
@@ -98,14 +99,14 @@ public sealed class ResendDeadLetterMessageUseCase
                 null,
                 "Duplicate");
             await WriteAuditAsync(actorUserId, actorRole, normalizedQueue, normalizedMessageId, "Duplicate", "Idempotent replay.", caller.CorrelationId, existing.ResultMessageId, cancellationToken);
-            return AdministrationAppResult<ResendDeadLetterMessageResponse>.Ok(existingResponse);
+            return AppResult<ResendDeadLetterMessageResponse>.Ok(existingResponse);
         }
 
         var resendResult = await _gateway.ResendAsync(normalizedQueue, normalizedMessageId, cancellationToken);
         if (resendResult is null)
         {
             await WriteAuditAsync(actorUserId, actorRole, normalizedQueue, normalizedMessageId, "NotFound", "Dead letter message not found.", caller.CorrelationId, null, cancellationToken);
-            return AdministrationAppResult<ResendDeadLetterMessageResponse>.NotFound();
+            return AppResult<ResendDeadLetterMessageResponse>.NotFound();
         }
 
         if (resendResult.NotificationId.HasValue)
@@ -130,7 +131,7 @@ public sealed class ResendDeadLetterMessageUseCase
             {
                 await WriteAuditAsync(actorUserId, actorRole, normalizedQueue, normalizedMessageId, "Duplicate", "Idempotent replay after concurrent resend.", caller.CorrelationId, resendResult.ResentMessageId, cancellationToken);
                 var duplicateResponse = new ResendDeadLetterMessageResponse(normalizedQueue, normalizedMessageId, resendResult.ResentMessageId, resendResult.NotificationId, "Duplicate");
-                return AdministrationAppResult<ResendDeadLetterMessageResponse>.Ok(duplicateResponse);
+                return AppResult<ResendDeadLetterMessageResponse>.Ok(duplicateResponse);
             }
 
             throw;
@@ -145,7 +146,7 @@ public sealed class ResendDeadLetterMessageUseCase
             resendResult.NotificationId,
             "Resent");
 
-        return AdministrationAppResult<ResendDeadLetterMessageResponse>.Ok(response);
+        return AppResult<ResendDeadLetterMessageResponse>.Ok(response);
     }
 
     /// <summary>

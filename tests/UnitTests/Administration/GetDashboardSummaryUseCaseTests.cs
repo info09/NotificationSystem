@@ -2,6 +2,7 @@ using Administration.Application;
 using Administration.Application.Abstractions;
 using Administration.Application.Dashboard;
 using Administration.Application.DeadLetterQueue;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.Administration;
 
@@ -30,7 +31,7 @@ public sealed class GetDashboardSummaryUseCaseTests
 
         var result = await useCase.HandleAsync(CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.NotNull(result.Value);
         Assert.Equal(2, result.Value!.Notifications.Pending);
         Assert.Equal(3, result.Value.DeadLetterQueues.Single(x => x.QueueName == "notifications.email.dlq").Count);
@@ -51,7 +52,7 @@ public sealed class GetDashboardSummaryUseCaseTests
 
         var result = await useCase.HandleAsync(CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.NotNull(result.Value!.Notifications.Error);
         Assert.Equal(2, result.Value.DeadLetterQueues.Count);
         Assert.Equal("Healthy", result.Value.Health.Status);

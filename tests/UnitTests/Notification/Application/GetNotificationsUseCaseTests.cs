@@ -5,6 +5,7 @@ using DomainNotification = global::Notification.Domain.Notification;
 using NotificationChannel = global::Notification.Domain.NotificationChannel;
 using NotificationStatus = global::Notification.Domain.NotificationStatus;
 using Recipient = global::Notification.Domain.Recipient;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.Notification.Application;
 
@@ -34,7 +35,7 @@ public sealed class GetNotificationsUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(NotificationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.NotNull(result.Value);
         Assert.Single(result.Value!.Items);
         Assert.Equal(1, result.Value.TotalCount);
@@ -55,7 +56,7 @@ public sealed class GetNotificationsUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(NotificationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal("integration-client-1", repository.LastQuery!.ScopeRestriction);
     }
 
@@ -75,7 +76,7 @@ public sealed class GetNotificationsUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(NotificationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal(NotificationStatus.Pending, repository.LastQuery!.Status);
         Assert.Equal(NotificationChannel.InApp, repository.LastQuery.Channel);
         Assert.Equal(new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc), repository.LastQuery.CreatedFromUtc);
@@ -101,7 +102,7 @@ public sealed class GetNotificationsUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(NotificationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.Contains("status", result.ValidationErrors!.Keys);
         Assert.Contains("channel", result.ValidationErrors.Keys);
@@ -124,7 +125,7 @@ public sealed class GetNotificationsUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(NotificationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.Contains("createdFrom", result.ValidationErrors!.Keys);
     }

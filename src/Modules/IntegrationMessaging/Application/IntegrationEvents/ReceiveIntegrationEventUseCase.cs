@@ -2,6 +2,7 @@ using System.Text.Json;
 using BuildingBlocks.SharedKernel.IntegrationEvents;
 using IntegrationMessaging.Application.Abstractions;
 using IntegrationMessaging.Domain;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IntegrationMessaging.Application.IntegrationEvents;
 
@@ -37,7 +38,7 @@ public sealed class ReceiveIntegrationEventUseCase
     /// <param name="request">Yêu cầu tiếp nhận.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả tiếp nhận Sự kiện tích hợp.</returns>
-    public async Task<IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>> HandleAsync(
+    public async Task<AppResult<ReceiveIntegrationEventResponseDto>> HandleAsync(
         ReceiveIntegrationEventAppRequest? request,
         CancellationToken cancellationToken)
     {
@@ -45,7 +46,7 @@ public sealed class ReceiveIntegrationEventUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>.Validation(errors);
+            return AppResult<ReceiveIntegrationEventResponseDto>.Validation(errors);
         }
 
         if (!request.MessageId.HasValue || request.MessageId.Value == Guid.Empty)
@@ -86,14 +87,14 @@ public sealed class ReceiveIntegrationEventUseCase
 
         if (errors.Count > 0)
         {
-            return IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>.Validation(errors);
+            return AppResult<ReceiveIntegrationEventResponseDto>.Validation(errors);
         }
 
         var messageId = request.MessageId!.Value;
         var existing = await _repository.GetByMessageIdAsync(messageId, cancellationToken);
         if (existing is not null)
         {
-            return IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>.Ok(
+            return AppResult<ReceiveIntegrationEventResponseDto>.Ok(
                 new ReceiveIntegrationEventResponseDto(
                     existing.Id,
                     existing.MessageId,
@@ -107,7 +108,7 @@ public sealed class ReceiveIntegrationEventUseCase
         var route = await _routeResolver.ResolveAsync(eventType, cancellationToken);
         if (route is null)
         {
-            return IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>.Validation(
+            return AppResult<ReceiveIntegrationEventResponseDto>.Validation(
                 new Dictionary<string, string[]>
                 {
                     ["eventType"] = [$"No active IntegrationEventRoute found for eventType '{eventType}'."]
@@ -118,7 +119,7 @@ public sealed class ReceiveIntegrationEventUseCase
         var recipient = GetPayloadString(payload, "recipient", "recipientId", "email", "to", "recipientUserId");
         if (string.IsNullOrWhiteSpace(recipient))
         {
-            return IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>.Validation(
+            return AppResult<ReceiveIntegrationEventResponseDto>.Validation(
                 new Dictionary<string, string[]>
                 {
                     ["payload.recipient"] = ["Recipient is required in payload."]
@@ -128,7 +129,7 @@ public sealed class ReceiveIntegrationEventUseCase
         var channel = route.Channel ?? GetPayloadString(payload, "channel");
         if (string.IsNullOrWhiteSpace(channel))
         {
-            return IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>.Validation(
+            return AppResult<ReceiveIntegrationEventResponseDto>.Validation(
                 new Dictionary<string, string[]>
                 {
                     ["channel"] = ["Channel is required from route or payload."]
@@ -138,7 +139,7 @@ public sealed class ReceiveIntegrationEventUseCase
         var content = GetPayloadString(payload, "content", "body", "message");
         if (string.IsNullOrWhiteSpace(content) && route.NotificationTemplateId is null)
         {
-            return IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>.Validation(
+            return AppResult<ReceiveIntegrationEventResponseDto>.Validation(
                 new Dictionary<string, string[]>
                 {
                     ["payload.content"] = ["Content or notificationTemplateId is required."]
@@ -199,7 +200,7 @@ public sealed class ReceiveIntegrationEventUseCase
             var duplicated = await _repository.GetByMessageIdAsync(messageId, cancellationToken);
             if (duplicated is not null)
             {
-                return IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>.Ok(
+                return AppResult<ReceiveIntegrationEventResponseDto>.Ok(
                     new ReceiveIntegrationEventResponseDto(
                         duplicated.Id,
                         duplicated.MessageId,
@@ -212,7 +213,7 @@ public sealed class ReceiveIntegrationEventUseCase
             throw;
         }
 
-        return IntegrationMessagingAppResult<ReceiveIntegrationEventResponseDto>.Created(
+        return AppResult<ReceiveIntegrationEventResponseDto>.Created(
             new ReceiveIntegrationEventResponseDto(
                 integrationEvent.Id,
                 integrationEvent.MessageId,

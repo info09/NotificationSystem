@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.IntegrationClientCredentials;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.IntegrationClientCredentials;
 
@@ -32,7 +33,7 @@ public sealed class RotateIntegrationClientCredentialUseCase
     /// <param name="credentialId">Mã định danh credential.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả xoay secret.</returns>
-    public async Task<IdentityAccessAppResult<RotatedIntegrationClientCredentialResponse>> HandleAsync(
+    public async Task<AppResult<RotatedIntegrationClientCredentialResponse>> HandleAsync(
         Guid userAccountId,
         Guid credentialId,
         CancellationToken cancellationToken)
@@ -50,18 +51,18 @@ public sealed class RotateIntegrationClientCredentialUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<RotatedIntegrationClientCredentialResponse>.Validation(errors);
+            return AppResult<RotatedIntegrationClientCredentialResponse>.Validation(errors);
         }
 
         var credential = await _credentialRepository.GetByIdAsync(credentialId, cancellationToken);
         if (credential is null || credential.UserAccountId != userAccountId)
         {
-            return IdentityAccessAppResult<RotatedIntegrationClientCredentialResponse>.NotFound();
+            return AppResult<RotatedIntegrationClientCredentialResponse>.NotFound();
         }
 
         if (credential.Status == IntegrationClientCredentialStatus.Revoked)
         {
-            return IdentityAccessAppResult<RotatedIntegrationClientCredentialResponse>.Validation(new Dictionary<string, string[]>
+            return AppResult<RotatedIntegrationClientCredentialResponse>.Validation(new Dictionary<string, string[]>
             {
                 ["credentialId"] = ["Cannot rotate a revoked credential."]
             });
@@ -71,7 +72,7 @@ public sealed class RotateIntegrationClientCredentialUseCase
         credential.RotateSecret(_credentialHasher.Hash(plainSecret));
         await _credentialRepository.SaveChangesAsync(cancellationToken);
 
-        return IdentityAccessAppResult<RotatedIntegrationClientCredentialResponse>.Ok(
+        return AppResult<RotatedIntegrationClientCredentialResponse>.Ok(
             new RotatedIntegrationClientCredentialResponse(IntegrationClientCredentialMapping.ToDto(credential), plainSecret));
     }
 

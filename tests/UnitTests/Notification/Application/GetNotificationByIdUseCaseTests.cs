@@ -5,6 +5,7 @@ using System.Linq.Expressions;
 using DomainNotification = global::Notification.Domain.Notification;
 using NotificationChannel = global::Notification.Domain.NotificationChannel;
 using Recipient = global::Notification.Domain.Recipient;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.Notification.Application;
 
@@ -29,7 +30,7 @@ public sealed class GetNotificationByIdUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(NotificationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.NotNull(result.Value);
         Assert.Equal(notification.Id, result.Value!.Id);
         Assert.Equal("user@example.com", result.Value.Recipient);
@@ -72,7 +73,7 @@ public sealed class GetNotificationByIdUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(NotificationAppStatus.NotFound, result.Status);
+        Assert.Equal(AppStatus.NotFound, result.Status);
         Assert.Null(result.Value);
     }
 

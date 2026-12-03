@@ -3,6 +3,7 @@ using Administration.Application.Abstractions;
 using Administration.Application.DeadLetterQueue;
 using Administration.Domain;
 using BuildingBlocks.SharedKernel.Notifications;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.Administration;
 
@@ -23,7 +24,7 @@ public sealed class ResendDeadLetterMessageUseCaseTests
             new AdministrationCallerContext("admin-1", ["SystemAdministrator"], "corr-1"),
             CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
     }
 
     [Fact]
@@ -43,7 +44,7 @@ public sealed class ResendDeadLetterMessageUseCaseTests
             new AdministrationCallerContext("admin-1", ["SystemAdministrator"], "corr-1"),
             CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal("Duplicate", result.Value!.Status);
         Assert.Single(audit.Items);
     }
@@ -61,7 +62,7 @@ public sealed class ResendDeadLetterMessageUseCaseTests
             new AdministrationCallerContext("admin-1", ["SystemAdministrator"], "corr-1"),
             CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.NotFound, result.Status);
+        Assert.Equal(AppStatus.NotFound, result.Status);
         Assert.Single(audit.Items);
         Assert.Equal("NotFound", audit.Items[0].Result);
     }
@@ -83,7 +84,7 @@ public sealed class ResendDeadLetterMessageUseCaseTests
             new AdministrationCallerContext("admin-1", ["BusinessOperator"], "corr-1"),
             CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Equal("Resent", result.Value!.Status);
         Assert.Single(repo.Items);
         Assert.Single(audit.Items);

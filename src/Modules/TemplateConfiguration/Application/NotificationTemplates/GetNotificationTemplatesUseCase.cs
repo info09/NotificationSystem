@@ -1,4 +1,5 @@
 using TemplateConfiguration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.NotificationTemplates;
 
@@ -24,7 +25,7 @@ public sealed class GetNotificationTemplatesUseCase
     /// <param name="request">Yêu cầu truy vấn.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả danh sách Mẫu thông báo.</returns>
-    public async Task<TemplateConfigurationAppResult<GetNotificationTemplatesResponse>> HandleAsync(
+    public async Task<AppResult<GetNotificationTemplatesResponse>> HandleAsync(
         GetNotificationTemplatesAppRequest? request,
         CancellationToken cancellationToken)
     {
@@ -42,7 +43,7 @@ public sealed class GetNotificationTemplatesUseCase
             pageSize,
             cancellationToken);
 
-        return TemplateConfigurationAppResult<GetNotificationTemplatesResponse>.Ok(
+        return AppResult<GetNotificationTemplatesResponse>.Ok(
             new GetNotificationTemplatesResponse(
                 items.Select(NotificationTemplateMapping.ToDto).ToArray(),
                 page,

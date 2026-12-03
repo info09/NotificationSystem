@@ -1,4 +1,5 @@
 using Delivery.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Delivery.Application.InAppNotifications.GetUnreadInAppNotificationCount;
 
@@ -24,7 +25,7 @@ public sealed class GetUnreadInAppNotificationCountUseCase
     /// <param name="query">Truy vấn lấy số lượng chưa đọc.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả số lượng Thông báo chưa đọc.</returns>
-    public async Task<InAppNotificationAppResult<UnreadInAppNotificationCountResponseDto>> HandleAsync(
+    public async Task<AppResult<UnreadInAppNotificationCountResponseDto>> HandleAsync(
         GetUnreadInAppNotificationCountQuery query,
         CancellationToken cancellationToken)
     {
@@ -32,12 +33,12 @@ public sealed class GetUnreadInAppNotificationCountUseCase
 
         if (string.IsNullOrWhiteSpace(query.RecipientUserId))
         {
-            return InAppNotificationAppResult<UnreadInAppNotificationCountResponseDto>.Validation(
+            return AppResult<UnreadInAppNotificationCountResponseDto>.Validation(
                 new Dictionary<string, string[]> { ["recipientUserId"] = ["Recipient user id is required."] });
         }
 
         var count = await _repository.GetUnreadCountAsync(query.RecipientUserId.Trim(), cancellationToken);
-        return InAppNotificationAppResult<UnreadInAppNotificationCountResponseDto>.Ok(
+        return AppResult<UnreadInAppNotificationCountResponseDto>.Ok(
             new UnreadInAppNotificationCountResponseDto(count));
     }
 }

@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.PasswordReset;
 
@@ -34,7 +35,7 @@ public sealed class ConfirmPasswordResetUseCase
     /// <param name="request">Yêu cầu xác nhận đặt lại mật khẩu.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả đặt lại mật khẩu.</returns>
-    public async Task<IdentityAccessAppResult<ConfirmPasswordResetResponse>> HandleAsync(
+    public async Task<AppResult<ConfirmPasswordResetResponse>> HandleAsync(
         ConfirmPasswordResetAppRequest? request,
         CancellationToken cancellationToken)
     {
@@ -42,7 +43,7 @@ public sealed class ConfirmPasswordResetUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return IdentityAccessAppResult<ConfirmPasswordResetResponse>.Validation(errors);
+            return AppResult<ConfirmPasswordResetResponse>.Validation(errors);
         }
 
         if (string.IsNullOrWhiteSpace(request.Token))
@@ -61,7 +62,7 @@ public sealed class ConfirmPasswordResetUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<ConfirmPasswordResetResponse>.Validation(errors);
+            return AppResult<ConfirmPasswordResetResponse>.Validation(errors);
         }
 
         var utcNow = DateTime.UtcNow;
@@ -70,7 +71,7 @@ public sealed class ConfirmPasswordResetUseCase
 
         if (resetToken is null || resetToken.IsUsed() || resetToken.IsExpired(utcNow))
         {
-            return IdentityAccessAppResult<ConfirmPasswordResetResponse>.Validation(new Dictionary<string, string[]>
+            return AppResult<ConfirmPasswordResetResponse>.Validation(new Dictionary<string, string[]>
             {
                 ["token"] = ["Token is invalid or expired."]
             });
@@ -81,7 +82,7 @@ public sealed class ConfirmPasswordResetUseCase
             account.Status != UserAccountStatus.Active ||
             (account.Role != UserRole.SystemAdministrator && account.Role != UserRole.BusinessOperator))
         {
-            return IdentityAccessAppResult<ConfirmPasswordResetResponse>.Validation(new Dictionary<string, string[]>
+            return AppResult<ConfirmPasswordResetResponse>.Validation(new Dictionary<string, string[]>
             {
                 ["token"] = ["Token is invalid or expired."]
             });
@@ -99,6 +100,6 @@ public sealed class ConfirmPasswordResetUseCase
         await _userAccountRepository.SaveChangesAsync(cancellationToken);
         await _passwordResetTokenRepository.SaveChangesAsync(cancellationToken);
 
-        return IdentityAccessAppResult<ConfirmPasswordResetResponse>.Ok(new ConfirmPasswordResetResponse(true));
+        return AppResult<ConfirmPasswordResetResponse>.Ok(new ConfirmPasswordResetResponse(true));
     }
 }

@@ -2,6 +2,7 @@ using Administration.Application;
 using Administration.Application.Abstractions;
 using Administration.Application.AuditLogs;
 using Administration.Domain;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.Administration;
 
@@ -21,7 +22,7 @@ public sealed class GetAuditLogsUseCaseTests
 
         var result = await useCase.HandleAsync(null, null, null, null, null, 1, 20, CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.NotNull(result.Value);
         Assert.Single(result.Value!.Items);
         Assert.Equal("CreateNotificationTemplate", result.Value.Items[0].Action);
@@ -37,7 +38,7 @@ public sealed class GetAuditLogsUseCaseTests
 
         var result = await useCase.HandleAsync(null, null, null, null, null, 1, 0, CancellationToken.None);
 
-        Assert.Equal(AdministrationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.True(result.ValidationErrors.ContainsKey("pageSize"));
     }

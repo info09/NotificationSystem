@@ -1,3 +1,5 @@
+using BuildingBlocks.SharedKernel.Application;
+
 namespace Notification.Application.Notifications.GetNotificationById;
 
 /// <summary>
@@ -22,7 +24,7 @@ public sealed class GetNotificationByIdUseCase
     /// <param name="request">Yêu cầu lấy chi tiết Thông báo.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả chi tiết Thông báo.</returns>
-    public async Task<NotificationAppResult<NotificationItemResponseDto>> HandleAsync(
+    public async Task<AppResult<NotificationItemResponseDto>> HandleAsync(
         GetNotificationByIdAppRequest request,
         CancellationToken cancellationToken)
     {
@@ -36,10 +38,10 @@ public sealed class GetNotificationByIdUseCase
 
         if (notification is null)
         {
-            return NotificationAppResult<NotificationItemResponseDto>.NotFound();
+            return AppResult<NotificationItemResponseDto>.NotFound();
         }
 
-        return NotificationAppResult<NotificationItemResponseDto>.Ok(
+        return AppResult<NotificationItemResponseDto>.Ok(
             NotificationMapper.MapToItemResponse(notification));
     }
 }

@@ -1,6 +1,7 @@
 using Delivery.Application.Abstractions;
 using Delivery.Domain.InAppNotifications;
 using Microsoft.EntityFrameworkCore;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Delivery.Application.InAppNotifications.CreateInAppNotification;
 
@@ -26,7 +27,7 @@ public sealed class CreateInAppNotificationUseCase
     /// <param name="command">Lệnh tạo Thông báo trong ứng dụng.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả Thông báo trong ứng dụng.</returns>
-    public async Task<InAppNotificationAppResult<InAppNotificationResponseDto>> HandleAsync(
+    public async Task<AppResult<InAppNotificationResponseDto>> HandleAsync(
         CreateInAppNotificationCommand command,
         CancellationToken cancellationToken)
     {
@@ -45,14 +46,14 @@ public sealed class CreateInAppNotificationUseCase
 
         if (errors.Count > 0)
         {
-            return InAppNotificationAppResult<InAppNotificationResponseDto>.Validation(errors);
+            return AppResult<InAppNotificationResponseDto>.Validation(errors);
         }
 
         var recipientUserId = command.RecipientUserId!.Trim();
         var existing = await _repository.FindByNotificationAndRecipientAsync(command.NotificationId, recipientUserId, cancellationToken);
         if (existing is not null)
         {
-            return InAppNotificationAppResult<InAppNotificationResponseDto>.Ok(InAppNotificationMapper.ToResponse(existing));
+            return AppResult<InAppNotificationResponseDto>.Ok(InAppNotificationMapper.ToResponse(existing));
         }
 
         var entity = InAppNotification.Create(
@@ -66,7 +67,7 @@ public sealed class CreateInAppNotificationUseCase
         try
         {
             await _repository.SaveChangesAsync(cancellationToken);
-            return InAppNotificationAppResult<InAppNotificationResponseDto>.Created(InAppNotificationMapper.ToResponse(entity));
+            return AppResult<InAppNotificationResponseDto>.Created(InAppNotificationMapper.ToResponse(entity));
         }
         catch (DbUpdateException)
         {
@@ -74,7 +75,7 @@ public sealed class CreateInAppNotificationUseCase
             var concurrent = await _repository.FindByNotificationAndRecipientAsync(command.NotificationId, recipientUserId, cancellationToken);
             if (concurrent is not null)
             {
-                return InAppNotificationAppResult<InAppNotificationResponseDto>.Ok(InAppNotificationMapper.ToResponse(concurrent));
+                return AppResult<InAppNotificationResponseDto>.Ok(InAppNotificationMapper.ToResponse(concurrent));
             }
 
             throw;

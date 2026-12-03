@@ -4,6 +4,7 @@ using IntegrationMessaging.Application;
 using IntegrationMessaging.Application.Abstractions;
 using IntegrationMessaging.Application.IntegrationEvents;
 using IntegrationMessaging.Domain;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.IntegrationMessaging;
 
@@ -24,7 +25,7 @@ public sealed class ReceiveIntegrationEventUseCaseTests
 
         var result = await useCase.HandleAsync(CreateRequest(), CancellationToken.None);
 
-        Assert.Equal(IntegrationMessagingAppStatus.Created, result.Status);
+        Assert.Equal(AppStatus.Created, result.Status);
         Assert.NotNull(result.Value);
         Assert.False(result.Value!.Duplicate);
         Assert.Single(repository.Items);
@@ -46,7 +47,7 @@ public sealed class ReceiveIntegrationEventUseCaseTests
 
         var result = await useCase.HandleAsync(CreateRequest(messageId: messageId), CancellationToken.None);
 
-        Assert.Equal(IntegrationMessagingAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.True(result.Value!.Duplicate);
         Assert.Single(repository.Items);
         Assert.Empty(repository.OutboxMessages);
@@ -64,7 +65,7 @@ public sealed class ReceiveIntegrationEventUseCaseTests
             new ReceiveIntegrationEventAppRequest(null, null, "", null, "", null, "", null),
             CancellationToken.None);
 
-        Assert.Equal(IntegrationMessagingAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.True(result.ValidationErrors.ContainsKey("messageId"));
         Assert.True(result.ValidationErrors.ContainsKey("eventId"));
@@ -81,7 +82,7 @@ public sealed class ReceiveIntegrationEventUseCaseTests
 
         var result = await useCase.HandleAsync(CreateRequest(), CancellationToken.None);
 
-        Assert.Equal(IntegrationMessagingAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.True(result.ValidationErrors.ContainsKey("eventType"));
     }
@@ -106,7 +107,7 @@ public sealed class ReceiveIntegrationEventUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(IntegrationMessagingAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.True(result.ValidationErrors.ContainsKey("payload.recipient"));
     }

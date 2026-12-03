@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.UserAccounts;
 
@@ -25,7 +26,7 @@ public sealed class GetUserAccountsUseCase
     /// <param name="request">Yêu cầu truy vấn.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả truy vấn danh sách.</returns>
-    public async Task<IdentityAccessAppResult<GetUserAccountsResponse>> HandleAsync(
+    public async Task<AppResult<GetUserAccountsResponse>> HandleAsync(
         GetUserAccountsAppRequest request,
         CancellationToken cancellationToken)
     {
@@ -65,7 +66,7 @@ public sealed class GetUserAccountsUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<GetUserAccountsResponse>.Validation(errors);
+            return AppResult<GetUserAccountsResponse>.Validation(errors);
         }
 
         var (items, totalCount) = await _userAccountRepository.GetPagedAsync(status, role, page, pageSize, cancellationToken);
@@ -75,6 +76,6 @@ public sealed class GetUserAccountsUseCase
             pageSize,
             totalCount);
 
-        return IdentityAccessAppResult<GetUserAccountsResponse>.Ok(response);
+        return AppResult<GetUserAccountsResponse>.Ok(response);
     }
 }

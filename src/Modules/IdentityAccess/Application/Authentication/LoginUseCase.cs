@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.Authentication;
 
@@ -34,7 +35,7 @@ public sealed class LoginUseCase
     /// <param name="request">Yêu cầu đăng nhập.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả đăng nhập.</returns>
-    public async Task<IdentityAccessAppResult<LoginResponse>> HandleAsync(
+    public async Task<AppResult<LoginResponse>> HandleAsync(
         LoginAppRequest? request,
         CancellationToken cancellationToken)
     {
@@ -42,7 +43,7 @@ public sealed class LoginUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return IdentityAccessAppResult<LoginResponse>.Validation(errors);
+            return AppResult<LoginResponse>.Validation(errors);
         }
 
         var userName = request.UserName?.Trim();
@@ -58,7 +59,7 @@ public sealed class LoginUseCase
 
         if (errors.Count > 0)
         {
-            return IdentityAccessAppResult<LoginResponse>.Validation(errors);
+            return AppResult<LoginResponse>.Validation(errors);
         }
 
         var account = await _userAccountRepository.GetByUserNameAsync(userName!, cancellationToken);
@@ -68,11 +69,11 @@ public sealed class LoginUseCase
             string.IsNullOrWhiteSpace(account.PasswordHash) ||
             !_credentialHasher.Verify(account.PasswordHash, request.Password!))
         {
-            return IdentityAccessAppResult<LoginResponse>.Unauthorized();
+            return AppResult<LoginResponse>.Unauthorized();
         }
 
         var token = _jwtTokenIssuer.IssueAccessToken(account.Id.ToString(), account.Role.ToString());
-        return IdentityAccessAppResult<LoginResponse>.Ok(
+        return AppResult<LoginResponse>.Ok(
             new LoginResponse(token.AccessToken, token.TokenType, token.ExpiresInSeconds));
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using static IdentityAccess.Presentation.IdentityAccessEndpointHelpers;
 
+using static BuildingBlocks.SharedKernel.Api.AppResultHttpMapper;
 namespace IdentityAccess.Presentation;
 
 /// <summary>

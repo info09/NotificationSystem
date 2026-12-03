@@ -1,4 +1,5 @@
 using Delivery.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace Delivery.Application.InAppNotifications.GetInAppNotificationById;
 
@@ -24,7 +25,7 @@ public sealed class GetInAppNotificationByIdUseCase
     /// <param name="query">Truy vấn lấy chi tiết.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả chi tiết Thông báo trong ứng dụng.</returns>
-    public async Task<InAppNotificationAppResult<InAppNotificationResponseDto>> HandleAsync(
+    public async Task<AppResult<InAppNotificationResponseDto>> HandleAsync(
         GetInAppNotificationByIdQuery query,
         CancellationToken cancellationToken)
     {
@@ -32,16 +33,16 @@ public sealed class GetInAppNotificationByIdUseCase
 
         if (string.IsNullOrWhiteSpace(query.RecipientUserId))
         {
-            return InAppNotificationAppResult<InAppNotificationResponseDto>.Validation(
+            return AppResult<InAppNotificationResponseDto>.Validation(
                 new Dictionary<string, string[]> { ["recipientUserId"] = ["Recipient user id is required."] });
         }
 
         var entity = await _repository.GetByIdForRecipientAsync(query.Id, query.RecipientUserId.Trim(), cancellationToken);
         if (entity is null)
         {
-            return InAppNotificationAppResult<InAppNotificationResponseDto>.NotFound();
+            return AppResult<InAppNotificationResponseDto>.NotFound();
         }
 
-        return InAppNotificationAppResult<InAppNotificationResponseDto>.Ok(InAppNotificationMapper.ToResponse(entity));
+        return AppResult<InAppNotificationResponseDto>.Ok(InAppNotificationMapper.ToResponse(entity));
     }
 }

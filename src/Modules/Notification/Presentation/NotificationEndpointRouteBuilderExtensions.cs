@@ -8,7 +8,9 @@ using Notification.Application.Notifications.CreateNotification;
 using Notification.Application.Notifications.GetNotificationById;
 using Notification.Application.Notifications.GetNotifications;
 using System.Security.Claims;
+using BuildingBlocks.SharedKernel.Application;
 
+using static BuildingBlocks.SharedKernel.Api.AppResultHttpMapper;
 namespace Notification.Presentation;
 
 /// <summary>
@@ -144,39 +146,5 @@ public static class NotificationEndpointRouteBuilderExtensions
             .ToArray();
 
         return new NotificationCallerContext(subject, roles);
-    }
-
-    /// <summary>
-    /// Chuyển kết quả tầng Application sang kết quả HTTP.
-    /// </summary>
-    /// <typeparam name="T">Kiểu dữ liệu trả về.</typeparam>
-    /// <param name="result">Kết quả xử lý từ tầng Application.</param>
-    /// <param name="createdLocationFactory">Hàm tạo đường dẫn tài nguyên khi tạo mới.</param>
-    /// <returns>Kết quả HTTP tương ứng.</returns>
-    private static IResult ToHttpResult<T>(NotificationAppResult<T> result, Func<T, string>? createdLocationFactory = null)
-    {
-        return result.Status switch
-        {
-            NotificationAppStatus.Ok => Results.Ok(result.Value),
-            NotificationAppStatus.Created => createdLocationFactory is not null && result.Value is not null
-                ? Results.Created(createdLocationFactory(result.Value), result.Value)
-                : Results.Ok(result.Value),
-            NotificationAppStatus.ValidationError => Results.ValidationProblem(
-                result.ValidationErrors ?? new Dictionary<string, string[]>(),
-                title: "Validation Error",
-                detail: "One or more validation errors occurred.",
-                statusCode: StatusCodes.Status400BadRequest,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.ValidationError }),
-            NotificationAppStatus.NotFound => Results.Problem(
-                title: "Not Found",
-                detail: "The requested resource was not found.",
-                statusCode: StatusCodes.Status404NotFound,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.NotFound }),
-            _ => Results.Problem(
-                title: "Unexpected Error",
-                detail: "Unexpected application result status.",
-                statusCode: StatusCodes.Status500InternalServerError,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.UnexpectedError })
-        };
     }
 }

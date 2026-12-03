@@ -1,5 +1,6 @@
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace IdentityAccess.Application.UserAccounts;
 
@@ -25,11 +26,11 @@ public sealed class GetUserAccountByIdUseCase
     /// <param name="id">Mã định danh tài khoản.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả truy vấn chi tiết.</returns>
-    public async Task<IdentityAccessAppResult<UserAccountDto>> HandleAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<AppResult<UserAccountDto>> HandleAsync(Guid id, CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
-            return IdentityAccessAppResult<UserAccountDto>.Validation(new Dictionary<string, string[]>
+            return AppResult<UserAccountDto>.Validation(new Dictionary<string, string[]>
             {
                 ["id"] = ["Id is required."]
             });
@@ -38,9 +39,9 @@ public sealed class GetUserAccountByIdUseCase
         var account = await _userAccountRepository.GetByIdAsync(id, cancellationToken);
         if (account is null || account.Status == UserAccountStatus.Deleted)
         {
-            return IdentityAccessAppResult<UserAccountDto>.NotFound();
+            return AppResult<UserAccountDto>.NotFound();
         }
 
-        return IdentityAccessAppResult<UserAccountDto>.Ok(UserAccountMapping.ToDto(account));
+        return AppResult<UserAccountDto>.Ok(UserAccountMapping.ToDto(account));
     }
 }

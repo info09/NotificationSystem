@@ -1,7 +1,6 @@
-using BuildingBlocks.SharedKernel.Api;
+using BuildingBlocks.SharedKernel.Application;
 using BuildingBlocks.SharedKernel.Auditing;
 using IdentityAccess.Application;
-using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 
 namespace IdentityAccess.Presentation;
@@ -68,7 +67,7 @@ internal static class IdentityAccessEndpointHelpers
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Task hoàn thành sau khi ghi (nếu thành công).</returns>
     internal static Task AuditOnSuccessAsync<T>(
-        IdentityAccessAppResult<T> result,
+        AppResult<T> result,
         IAuditLogRecorder auditLogRecorder,
         ClaimsPrincipal user,
         string action,
@@ -76,7 +75,7 @@ internal static class IdentityAccessEndpointHelpers
         string targetId,
         CancellationToken cancellationToken)
     {
-        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created)
+        if (result.Status is AppStatus.Ok or AppStatus.Created)
         {
             return RecordAuditAsync(auditLogRecorder, user, action, targetType, targetId, "Success", cancellationToken);
         }
@@ -97,7 +96,7 @@ internal static class IdentityAccessEndpointHelpers
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Task hoàn thành sau khi ghi (nếu thành công và có giá trị).</returns>
     internal static Task AuditOnSuccessAsync<T>(
-        IdentityAccessAppResult<T> result,
+        AppResult<T> result,
         IAuditLogRecorder auditLogRecorder,
         ClaimsPrincipal user,
         string action,
@@ -105,55 +104,11 @@ internal static class IdentityAccessEndpointHelpers
         Func<T, string> targetIdSelector,
         CancellationToken cancellationToken)
     {
-        if (result.Status is IdentityAccessAppStatus.Ok or IdentityAccessAppStatus.Created && result.Value is not null)
+        if (result.Status is AppStatus.Ok or AppStatus.Created && result.Value is not null)
         {
             return RecordAuditAsync(auditLogRecorder, user, action, targetType, targetIdSelector(result.Value), "Success", cancellationToken);
         }
 
         return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Chuyển kết quả tầng Application sang kết quả HTTP.
-    /// </summary>
-    /// <typeparam name="T">Kiểu dữ liệu trả về.</typeparam>
-    /// <param name="result">Kết quả xử lý.</param>
-    /// <param name="createdLocationFactory">Hàm tạo đường dẫn tài nguyên khi tạo mới.</param>
-    /// <returns>Kết quả HTTP tương ứng.</returns>
-    internal static IResult ToHttpResult<T>(IdentityAccessAppResult<T> result, Func<T, string>? createdLocationFactory = null)
-    {
-        return result.Status switch
-        {
-            IdentityAccessAppStatus.Ok => Results.Ok(result.Value),
-            IdentityAccessAppStatus.Created => createdLocationFactory is not null && result.Value is not null
-                ? Results.Created(createdLocationFactory(result.Value), result.Value)
-                : Results.Ok(result.Value),
-            IdentityAccessAppStatus.ValidationError => Results.ValidationProblem(
-                result.ValidationErrors ?? new Dictionary<string, string[]>(),
-                title: "Validation Error",
-                detail: "One or more validation errors occurred.",
-                statusCode: StatusCodes.Status400BadRequest,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.ValidationError }),
-            IdentityAccessAppStatus.NotFound => Results.Problem(
-                title: "Not Found",
-                detail: "The requested resource was not found.",
-                statusCode: StatusCodes.Status404NotFound,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.NotFound }),
-            IdentityAccessAppStatus.Conflict => Results.Problem(
-                title: "Conflict",
-                detail: "The request conflicts with the current state of the resource.",
-                statusCode: StatusCodes.Status409Conflict,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Conflict }),
-            IdentityAccessAppStatus.Unauthorized => Results.Problem(
-                title: "Unauthorized",
-                detail: "Authentication failed or credentials are invalid.",
-                statusCode: StatusCodes.Status401Unauthorized,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Unauthorized }),
-            _ => Results.Problem(
-                title: "Unexpected Error",
-                detail: "Unexpected application result status.",
-                statusCode: StatusCodes.Status500InternalServerError,
-                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.UnexpectedError })
-        };
     }
 }

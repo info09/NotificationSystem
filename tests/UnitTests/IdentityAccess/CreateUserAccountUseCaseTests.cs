@@ -2,6 +2,7 @@ using IdentityAccess.Application;
 using IdentityAccess.Application.Abstractions;
 using IdentityAccess.Application.UserAccounts;
 using IdentityAccess.Domain.UserAccounts;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.IdentityAccess;
 
@@ -20,7 +21,7 @@ public sealed class CreateUserAccountUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Created, result.Status);
+        Assert.Equal(AppStatus.Created, result.Status);
         Assert.NotNull(result.Value);
         Assert.Equal("admin1", result.Value!.UserName);
         Assert.Equal("SystemAdministrator", result.Value.Role);
@@ -37,7 +38,7 @@ public sealed class CreateUserAccountUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
         Assert.Contains("password", result.ValidationErrors!.Keys);
     }
@@ -51,7 +52,7 @@ public sealed class CreateUserAccountUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Conflict, result.Status);
+        Assert.Equal(AppStatus.Conflict, result.Status);
     }
 
     [Fact]
@@ -63,7 +64,7 @@ public sealed class CreateUserAccountUseCaseTests
 
         var result = await useCase.HandleAsync(request, CancellationToken.None);
 
-        Assert.Equal(IdentityAccessAppStatus.Created, result.Status);
+        Assert.Equal(AppStatus.Created, result.Status);
         Assert.Null(repository.AddedAccount!.PasswordHash);
     }
 

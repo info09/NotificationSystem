@@ -1,4 +1,5 @@
 using TemplateConfiguration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.NotificationTemplates;
 
@@ -24,22 +25,22 @@ public sealed class GetNotificationTemplateByIdUseCase
     /// <param name="id">Mã định danh mẫu.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả chi tiết Mẫu thông báo.</returns>
-    public async Task<TemplateConfigurationAppResult<NotificationTemplateDto>> HandleAsync(
+    public async Task<AppResult<NotificationTemplateDto>> HandleAsync(
         Guid id,
         CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
-            return TemplateConfigurationAppResult<NotificationTemplateDto>.Validation(
+            return AppResult<NotificationTemplateDto>.Validation(
                 new Dictionary<string, string[]> { ["id"] = ["Id is required."] });
         }
 
         var template = await _notificationTemplateRepository.GetByIdAsync(id, cancellationToken);
         if (template is null)
         {
-            return TemplateConfigurationAppResult<NotificationTemplateDto>.NotFound();
+            return AppResult<NotificationTemplateDto>.NotFound();
         }
 
-        return TemplateConfigurationAppResult<NotificationTemplateDto>.Ok(NotificationTemplateMapping.ToDto(template));
+        return AppResult<NotificationTemplateDto>.Ok(NotificationTemplateMapping.ToDto(template));
     }
 }

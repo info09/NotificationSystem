@@ -1,4 +1,5 @@
 using TemplateConfiguration.Application.Abstractions;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace TemplateConfiguration.Application.IntegrationEventRoutes;
 
@@ -36,14 +37,14 @@ public sealed class UpdateIntegrationEventRouteUseCase
     /// <param name="request">Yêu cầu cập nhật.</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns>Kết quả cập nhật định tuyến.</returns>
-    public async Task<TemplateConfigurationAppResult<IntegrationEventRouteDto>> HandleAsync(
+    public async Task<AppResult<IntegrationEventRouteDto>> HandleAsync(
         Guid id,
         UpdateIntegrationEventRouteAppRequest? request,
         CancellationToken cancellationToken)
     {
         if (id == Guid.Empty)
         {
-            return TemplateConfigurationAppResult<IntegrationEventRouteDto>.Validation(
+            return AppResult<IntegrationEventRouteDto>.Validation(
                 new Dictionary<string, string[]> { ["id"] = ["Id is required."] });
         }
 
@@ -51,7 +52,7 @@ public sealed class UpdateIntegrationEventRouteUseCase
         if (request is null)
         {
             errors["request"] = ["Request body is required."];
-            return TemplateConfigurationAppResult<IntegrationEventRouteDto>.Validation(errors);
+            return AppResult<IntegrationEventRouteDto>.Validation(errors);
         }
 
         var eventType = request.EventType?.Trim();
@@ -83,18 +84,18 @@ public sealed class UpdateIntegrationEventRouteUseCase
 
         if (errors.Count > 0)
         {
-            return TemplateConfigurationAppResult<IntegrationEventRouteDto>.Validation(errors);
+            return AppResult<IntegrationEventRouteDto>.Validation(errors);
         }
 
         var route = await _repository.GetByIdAsync(id, cancellationToken);
         if (route is null)
         {
-            return TemplateConfigurationAppResult<IntegrationEventRouteDto>.NotFound();
+            return AppResult<IntegrationEventRouteDto>.NotFound();
         }
 
         if (await _repository.ExistsByEventTypeAsync(eventType!, id, cancellationToken))
         {
-            return TemplateConfigurationAppResult<IntegrationEventRouteDto>.Conflict();
+            return AppResult<IntegrationEventRouteDto>.Conflict();
         }
 
         if (request.NotificationTemplateId.HasValue)
@@ -102,7 +103,7 @@ public sealed class UpdateIntegrationEventRouteUseCase
             var template = await _templateRepository.GetByIdAsync(request.NotificationTemplateId.Value, cancellationToken);
             if (template is null)
             {
-                return TemplateConfigurationAppResult<IntegrationEventRouteDto>.Validation(
+                return AppResult<IntegrationEventRouteDto>.Validation(
                     new Dictionary<string, string[]> { ["notificationTemplateId"] = ["NotificationTemplate not found."] });
             }
         }
@@ -117,7 +118,7 @@ public sealed class UpdateIntegrationEventRouteUseCase
 
         await _repository.SaveChangesAsync(cancellationToken);
 
-        return TemplateConfigurationAppResult<IntegrationEventRouteDto>.Ok(IntegrationEventRouteMapping.ToDto(route));
+        return AppResult<IntegrationEventRouteDto>.Ok(IntegrationEventRouteMapping.ToDto(route));
     }
 
     private static string NormalizeChannel(string channel) =>

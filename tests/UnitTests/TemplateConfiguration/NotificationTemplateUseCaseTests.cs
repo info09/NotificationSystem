@@ -2,6 +2,7 @@ using TemplateConfiguration.Application;
 using TemplateConfiguration.Application.Abstractions;
 using TemplateConfiguration.Application.NotificationTemplates;
 using TemplateConfiguration.Domain.NotificationTemplates;
+using BuildingBlocks.SharedKernel.Application;
 
 namespace UnitTests.TemplateConfiguration;
 
@@ -23,7 +24,7 @@ public sealed class NotificationTemplateUseCaseTests
             new CreateNotificationTemplateAppRequest("order-created", "Đơn hàng mới", "Mô tả", "Email", "Tiêu đề", "Nội dung", true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.Created, result.Status);
+        Assert.Equal(AppStatus.Created, result.Status);
         Assert.NotNull(result.Value);
         Assert.Equal("order-created", result.Value!.TemplateKey);
         Assert.Single(repository.Items);
@@ -43,7 +44,7 @@ public sealed class NotificationTemplateUseCaseTests
             new CreateNotificationTemplateAppRequest("order-created", "Tên 2", null, "Email", null, "Body", true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.Conflict, result.Status);
+        Assert.Equal(AppStatus.Conflict, result.Status);
     }
 
     /// <summary>
@@ -60,7 +61,7 @@ public sealed class NotificationTemplateUseCaseTests
             new UpdateNotificationTemplateAppRequest("Tên", null, "Email", null, "Body", true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.NotFound, result.Status);
+        Assert.Equal(AppStatus.NotFound, result.Status);
     }
 
     /// <summary>
@@ -75,7 +76,7 @@ public sealed class NotificationTemplateUseCaseTests
 
         var result = await useCase.HandleAsync(existing.Id, CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.Ok, result.Status);
+        Assert.Equal(AppStatus.Ok, result.Status);
         Assert.Empty(repository.Items);
     }
 
@@ -92,7 +93,7 @@ public sealed class NotificationTemplateUseCaseTests
             new CreateNotificationTemplateAppRequest("", "", null, "SMS", null, "", true),
             CancellationToken.None);
 
-        Assert.Equal(TemplateConfigurationAppStatus.ValidationError, result.Status);
+        Assert.Equal(AppStatus.ValidationError, result.Status);
         Assert.NotNull(result.ValidationErrors);
     }
 
