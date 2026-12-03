@@ -54,6 +54,35 @@ services:
     networks:
       - notification-network
 
+  # IdP Keycloak (DEC-010, Phase 14 / ST-P14-02) — DEV ONLY.
+  # Chạy start-dev + import realm từ docker/keycloak/import/*.json.
+  # Admin Console: http://localhost:8180 ; realm: notification-system.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    container_name: notification-system-keycloak
+    command: ["start-dev", "--import-realm"]
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HTTP_PORT: "8080"
+      KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/import:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - notification-network
+
   api:
     build:
       context: ..
