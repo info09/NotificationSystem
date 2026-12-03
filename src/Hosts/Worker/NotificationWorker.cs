@@ -9,6 +9,7 @@ using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using System.Text;
 using System.Text.Json;
+using Notification.Application.Notifications.Abstractions;
 
 namespace Worker;
 
@@ -166,7 +167,7 @@ public sealed class NotificationWorker : BackgroundService
             return false;
         }
 
-        var notificationRepository = scope.ServiceProvider.GetRequiredService<Notification.Application.Notifications.INotificationRepository>();
+        var notificationRepository = scope.ServiceProvider.GetRequiredService<Notification.Application.Notifications.Abstractions.INotificationRepository>();
         var notification = await ResolveOrCreateNotificationAsync(scope, notificationRepository, ea, cancellationToken);
 
         if (notification is not null && notification.Status == global::Notification.Domain.NotificationStatus.Pending)
@@ -381,7 +382,7 @@ public sealed class NotificationWorker : BackgroundService
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     private async Task TryFinalizeProcessedNotificationAsync(IServiceScope scope, BasicDeliverEventArgs ea, CancellationToken cancellationToken)
     {
-        var notificationRepository = scope.ServiceProvider.GetRequiredService<Notification.Application.Notifications.INotificationRepository>();
+        var notificationRepository = scope.ServiceProvider.GetRequiredService<Notification.Application.Notifications.Abstractions.INotificationRepository>();
         var notification = await ResolveOrCreateNotificationAsync(scope, notificationRepository, ea, cancellationToken);
         if (notification is not null && notification.Status == global::Notification.Domain.NotificationStatus.Processing)
         {
@@ -400,7 +401,7 @@ public sealed class NotificationWorker : BackgroundService
     /// <returns>Thông báo đã phân giải hoặc tạo; <c>null</c> nếu không xác định được.</returns>
     private static async Task<global::Notification.Domain.Notification?> ResolveOrCreateNotificationAsync(
         IServiceScope scope,
-        Notification.Application.Notifications.INotificationRepository notificationRepository,
+        Notification.Application.Notifications.Abstractions.INotificationRepository notificationRepository,
         BasicDeliverEventArgs ea,
         CancellationToken cancellationToken)
     {

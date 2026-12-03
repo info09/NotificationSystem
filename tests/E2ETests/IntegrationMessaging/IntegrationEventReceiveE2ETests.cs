@@ -31,6 +31,7 @@ using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 using Worker;
 using Worker.Outbox;
+using Notification.Application.Notifications.Abstractions;
 
 namespace E2ETests.IntegrationMessaging;
 

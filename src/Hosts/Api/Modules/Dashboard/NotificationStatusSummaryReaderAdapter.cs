@@ -1,5 +1,6 @@
 using Administration.Application.Abstractions;
 using Notification.Application.Notifications;
+using Notification.Application.Notifications.Abstractions;
 
 namespace Api.Modules.Dashboard;
 

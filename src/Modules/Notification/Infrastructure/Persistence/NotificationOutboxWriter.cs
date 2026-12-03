@@ -1,5 +1,5 @@
+using Notification.Application.Notifications.Abstractions;
 using System.Text.Json;
-using Notification.Application.Notifications;
 using DomainNotification = global::Notification.Domain.Notification;
 
 namespace Notification.Infrastructure.Persistence;

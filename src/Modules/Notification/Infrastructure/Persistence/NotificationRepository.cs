@@ -1,6 +1,6 @@
 using BuildingBlocks.SharedKernel.Repository;
 using Microsoft.EntityFrameworkCore;
-using Notification.Application.Notifications;
+using Notification.Application.Notifications.Abstractions;
 using DomainNotification = global::Notification.Domain.Notification;
 using NotificationChannel = global::Notification.Domain.NotificationChannel;
 using NotificationStatus = global::Notification.Domain.NotificationStatus;

@@ -20,6 +20,7 @@ using Worker;
 using DomainNotification = global::Notification.Domain.Notification;
 using NotificationChannel = global::Notification.Domain.NotificationChannel;
 using NotificationStatus = global::Notification.Domain.NotificationStatus;
+using Notification.Application.Notifications.Abstractions;
 
 namespace IntegrationTests.IntegrationMessaging;
 

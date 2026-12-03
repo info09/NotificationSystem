@@ -1,6 +1,6 @@
 using DomainNotification = Notification.Domain.Notification;
 
-namespace Notification.Application.Notifications;
+namespace Notification.Application.Notifications.Abstractions;
 
 /// <summary>
 /// Port ghi bản ghi Outbox cho nghiệp vụ Thông báo.

@@ -3,7 +3,7 @@ using DomainNotification = global::Notification.Domain.Notification;
 using NotificationChannel = global::Notification.Domain.NotificationChannel;
 using NotificationStatus = global::Notification.Domain.NotificationStatus;
 
-namespace Notification.Application.Notifications;
+namespace Notification.Application.Notifications.Abstractions;
 
 /// <summary>
 /// Repository truy cập dữ liệu Thông báo.

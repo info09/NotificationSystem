@@ -1,6 +1,7 @@
 using NotificationChannel = global::Notification.Domain.NotificationChannel;
 using NotificationStatus = global::Notification.Domain.NotificationStatus;
 using BuildingBlocks.SharedKernel.Application;
+using Notification.Application.Notifications.Abstractions;
 
 namespace Notification.Application.Notifications.GetNotifications;
 

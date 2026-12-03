@@ -1,4 +1,5 @@
 using BuildingBlocks.SharedKernel.Application;
+using Notification.Application.Notifications.Abstractions;
 
 namespace Notification.Application.Notifications.GetNotificationById;
 

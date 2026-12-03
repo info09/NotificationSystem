@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Notification.Application.Notifications;
+using Notification.Application.Notifications.Abstractions;
 using Notification.Application.Notifications.CreateNotification;
 using Notification.Application.Notifications.GetNotificationById;
 using Notification.Application.Notifications.GetNotifications;

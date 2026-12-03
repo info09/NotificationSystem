@@ -5,6 +5,7 @@ using Notification.Application.Notifications.CreateNotification;
 using Notification.Application.Notifications.GetNotificationById;
 using Notification.Application.Notifications.GetNotifications;
 using Notification.Infrastructure.Persistence;
+using Notification.Application.Notifications.Abstractions;
 
 namespace UnitTests.Persistence;
 

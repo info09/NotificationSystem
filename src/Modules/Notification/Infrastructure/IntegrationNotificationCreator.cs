@@ -3,6 +3,7 @@ using Notification.Application.Notifications;
 using DomainNotification = Notification.Domain.Notification;
 using NotificationChannel = Notification.Domain.NotificationChannel;
 using Recipient = Notification.Domain.Recipient;
+using Notification.Application.Notifications.Abstractions;
 
 namespace Notification.Infrastructure;
 

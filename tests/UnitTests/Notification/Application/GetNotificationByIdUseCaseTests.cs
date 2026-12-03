@@ -6,6 +6,7 @@ using DomainNotification = global::Notification.Domain.Notification;
 using NotificationChannel = global::Notification.Domain.NotificationChannel;
 using Recipient = global::Notification.Domain.Recipient;
 using BuildingBlocks.SharedKernel.Application;
+using Notification.Application.Notifications.Abstractions;
 
 namespace UnitTests.Notification.Application;
 
