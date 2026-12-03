@@ -60,7 +60,7 @@ Mỗi quyết định là một entry riêng trong mục **Log** (heading con đ
 - **Quyết định (Decision):** Tập trung quản lý user/credential và hồ sơ `EndUser` trong module `IdentityAccess` (Cách 1), với contract rõ để `Notification`/`InAppNotification` tham chiếu khi cần.
 - **Lý do (Rationale):** Phù hợp kiến trúc Modular Monolith 1 developer, giảm trùng lặp và chuẩn bị điểm mở rộng IdP; bám mục tiêu bảo mật/phân quyền (NFR-05, FR-16, FR-01) trong `docs/prd.md` và ranh giới module trong `docs/architecture.md`.
 - **Đánh đổi/Hệ quả (Trade-off):** `IdentityAccess` mở rộng trách nhiệm (bao gồm hồ sơ `EndUser` gắn nghiệp vụ nhận in-app), cần giữ contract/port rõ với module `Notification` để tránh coupling không kiểm soát.
-- **Trạng thái (Status):** Active
+- **Trạng thái (Status):** Superseded by DEC-010 (2026-12-03)
 
 ### DEC-002 — Quản lý credential trong app (hiện tại), hỗ trợ tích hợp IdP sau
 - **Ngày:** 2026-04-03
@@ -71,7 +71,7 @@ Mỗi quyết định là một entry riêng trong mục **Log** (heading con đ
 - **Quyết định (Decision):** Hiện tại quản lý credential trong ứng dụng (DB/hash/luồng nội bộ), thiết kế abstraction để có thể tích hợp IdP/SSO về sau.
 - **Lý do (Rationale):** Đáp ứng phạm vi và tiến độ mong muốn; tương thích định hướng bảo mật `JwtBearer`/`RBAC` (NFR-05) trong `docs/prd.md`.
 - **Đánh đổi/Hệ quả (Trade-off):** Tăng phạm vi phát triển/vận hành bảo mật (lưu trữ, reset, rotate secret); cần thiết kế điểm mở rộng để giảm chi phí chuyển đổi sang IdP.
-- **Trạng thái (Status):** Active
+- **Trạng thái (Status):** Superseded by DEC-010 (2026-12-03)
 
 ### DEC-003 — `IntegrationClient` dùng client credentials do app quản lý để phát `JWT`
 - **Ngày:** 2026-04-03
@@ -82,7 +82,7 @@ Mỗi quyết định là một entry riêng trong mục **Log** (heading con đ
 - **Quyết định (Decision):** `IntegrationClient` sử dụng client id/secret do ứng dụng quản lý (cấp/rotate/vô hiệu hóa) để lấy `JWT` truy cập API.
 - **Lý do (Rationale):** Tái sử dụng hạ tầng `JwtBearer` (ST-P1-01) và mô hình `RBAC` (NFR-05, FR-01) trong `docs/prd.md`/`docs/architecture.md`.
 - **Đánh đổi/Hệ quả (Trade-off):** Cần cơ chế lưu hash/rotate secret và endpoint cấp token an toàn; phải kiểm soát rò rỉ secret và thu hồi hiệu lực.
-- **Trạng thái (Status):** Active
+- **Trạng thái (Status):** Superseded by DEC-010 (2026-12-03)
 
 ### DEC-004 — Đặt lại mật khẩu tự phục vụ qua link/token gửi email
 - **Ngày:** 2026-04-03
@@ -93,7 +93,7 @@ Mỗi quyết định là một entry riêng trong mục **Log** (heading con đ
 - **Quyết định (Decision):** Triển khai luồng đặt lại mật khẩu tự phục vụ bằng link/token (một lần, có hạn, gửi email) cho tài khoản quản trị/vận hành đăng nhập `AdminUI`.
 - **Lý do (Rationale):** Tăng khả năng vận hành và trải nghiệm người dùng `AdminUI`; tận dụng hạ tầng email trong kiến trúc (FR-11/NFR-10, `docs/architecture.md`, `docs/deploy.md`).
 - **Đánh đổi/Hệ quả (Trade-off):** Phụ thuộc cấu hình gửi email và cần kiểm soát bảo mật (token ngẫu nhiên, TTL, chống lạm dụng, không lộ thông tin tài khoản).
-- **Trạng thái (Status):** Active
+- **Trạng thái (Status):** Superseded by DEC-010 (2026-12-03)
 
 ### DEC-005 — Hồ sơ `EndUser` là thực thể lưu trong hệ thống, khóa theo định danh hệ thống nguồn
 - **Ngày:** 2026-04-03
@@ -117,7 +117,7 @@ Mỗi quyết định là một entry riêng trong mục **Log** (heading con đ
 - **Quyết định (Decision):** Thêm `IdentityAccess.Infrastructure.Security.JwtOptions` (record) với factory `FromConfiguration`; `JwtTokenIssuer` và `JwtBearerAuthenticationExtensions` dùng chung factory này thay cho logic đọc lặp.
 - **Lý do (Rationale):** Giảm trùng lặp và nguồn lỗi cấu hình bảo mật (NFR-05), giữ nguyên hành vi JWT hiện có (HS256, lifetime mặc định 60', ClockSkew 1'); bám chuẩn code `docs/conventions.md` (DRY, không hardcode secret, cấu hình qua env/secret store).
 - **Đánh đổi/Hệ quả (Trade-off):** Validate ở `JwtTokenIssuer` chặt hơn trước một chút (whitespace bị coi là thiếu cấu hình, trước đây chỉ null); đây là thay đổi an toàn, không ảnh hưởng cấu hình hợp lệ hiện có.
-- **Trạng thái (Status):** Active
+- **Trạng thái (Status):** Superseded by DEC-010 (2026-12-03) — cơ chế `JWT` HS256 nội bộ ngừng dùng khi chuyển sang validate token Keycloak (RS256/JWKS).
 
 ### DEC-007 — Tách use case `IdentityAccess.Application` theo nghiệp vụ, namespace khớp folder
 - **Ngày:** 2026-12-03
@@ -153,4 +153,15 @@ Mỗi quyết định là một entry riêng trong mục **Log** (heading con đ
 - **Quyết định (Decision):** (1) Chuyển `INotificationRepository`, `INotificationOutboxWriter` sang `Notifications/Abstractions/` (namespace `Notification.Application.Notifications.Abstractions`); thêm `using` tại các consumer (use case, Infrastructure, Hosts Api/Worker, test). (2) Tách `NotificationResponses.cs`: `CreateNotificationResponseDto`→`CreateNotification/`, `GetNotificationsResponseDto`→`GetNotifications/`, `NotificationItemResponseDto` (dùng chung) giữ ở gốc `Notifications/`. Helper cross-feature (`NotificationDto`/`NotificationMapper`/`NotificationParsing`/`NotificationAccess`/`NotificationCallerContext`) giữ ở gốc area. Chưa đụng `CallerContext` xuyên module.
 - **Lý do (Rationale):** Nhất quán tổ chức tầng Application giữa các module (`docs/conventions.md` mục 2); thuần đổi vị trí + namespace kỹ thuật, tên nghiệp vụ không đổi (không đụng `domain-glossary.md`), giữ nguyên hành vi/API.
 - **Đánh đổi/Hệ quả (Trade-off):** Thêm `using ...Abstractions;` ở ~16 file (gồm Hosts + test) và sửa vài tham chiếu đủ-tên trong `NotificationWorker`. Đã build + chạy đủ 3 tầng test pass (Unit 212, Integration 101, E2E 32), không đổi hành vi.
+- **Trạng thái (Status):** Active
+
+### DEC-010 — Tích hợp `IdP` Keycloak làm nhà cung cấp danh tính chính, thay xác thực nội bộ
+- **Ngày:** 2026-12-03
+- **Bối cảnh (Context):** Hệ thống hiện tự quản lý danh tính/credential trong app (DEC-001/002/003/004) và tự phát `JWT` HS256 nội bộ (DEC-006): quản lý tài khoản/vai trò, đăng nhập credential nội bộ cho `AdminUI`, client credentials nội bộ cho `IntegrationClient`, tự đặt lại mật khẩu qua token email. Đại ca quyết định đưa vào một `IdP` Keycloak và tích hợp hệ thống với nó.
+- **Các lựa chọn đã xem xét (Options considered):**
+  - **Giữ auth nội bộ, chỉ thêm Keycloak như tùy chọn federation/SSO:** vẫn duy trì cả hai cơ chế — *Loại vì:* Đại ca muốn **thay thế hoàn toàn** auth nội bộ, tránh chi phí duy trì song song hai cơ chế và nguồn lệch bảo mật.
+  - **Thay thế hoàn toàn bằng Keycloak (OIDC/OAuth2), Keycloak quản lý người dùng/vai trò/mật khẩu:** *Chọn vì:* chuẩn hóa xác thực/ủy quyền theo chuẩn mở, giảm bề mặt bảo mật tự xây. (Đại ca chốt: "Thay thế hoàn toàn", "Keycloak quản lý", `EndUser` cũng qua Keycloak.)
+- **Quyết định (Decision):** Tích hợp Keycloak làm `IdP` chính thay xác thực nội bộ: `AdminUI` đăng nhập OIDC Authorization Code + PKCE; `IntegrationClient` dùng OAuth2 client credentials (service account); API validate `JwtBearer` do Keycloak phát (RS256, JWKS của realm, đúng issuer/audience); `RBAC` ánh xạ từ Keycloak realm/client roles sang `SystemAdministrator`/`BusinessOperator`/`IntegrationClient`; `EndUser` xác thực qua Keycloak. Quản lý người dùng/vai trò và đặt lại mật khẩu do Keycloak đảm nhiệm. Giữ `EndUserProfile` (DEC-005) làm dữ liệu nghiệp vụ, liên kết theo subject (sub) của Keycloak.
+- **Lý do (Rationale):** Chuẩn hóa theo OIDC/OAuth2, giảm trách nhiệm bảo mật tự xây (lưu hash, rotate secret, token reset), dễ mở rộng SSO/liên kết danh tính; bám NFR-05 trong `docs/prd.md`.
+- **Đánh đổi/Hệ quả (Trade-off):** Phụ thuộc hạ tầng Keycloak (thêm service vào `docker-compose`/deploy, quản lý realm/client); cần di trú định danh/dữ liệu người dùng và viết lại luồng đăng nhập cùng bộ test auth; cơ chế `JWT` HS256 nội bộ ngừng dùng. **Supersedes DEC-001, DEC-002, DEC-003, DEC-004, DEC-006** (DEC-005 giữ **Active**). Kế hoạch chi tiết: Phase 14 (`docs/status.md`), FR-21→FR-25 (`docs/prd.md`). **Hiện mới lên kế hoạch, chưa triển khai code.**
 - **Trạng thái (Status):** Active
