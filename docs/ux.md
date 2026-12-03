@@ -42,12 +42,14 @@ Admin UI
 ```
 
 > Ghi chú: `Đăng xuất / Logout` là hành động toàn cục trong khu vực sau đăng nhập (header/menu người dùng), không phải màn hình nội dung riêng. `Nhân viên vận hành` có quyền truy cập `Tổng quan`, `Thông báo`, `Hàng đợi thư chết` và thao tác `Gửi lại` theo quyền; không truy cập nhóm Cấu hình và Quản lý người dùng (trừ khi được cấp quyền cụ thể theo `RBAC`). `Quản trị viên hệ thống` có toàn quyền vận hành/cấu hình/quản lý user & credential. Luồng `Quên mật khẩu`/`Đặt lại mật khẩu` dành cho `Tài khoản người dùng` đăng nhập `AdminUI` (`SystemAdministrator`, `BusinessOperator`).
+>
+> **Cập nhật (DEC-010 — kế hoạch Phase 14):** Khi tích hợp `Keycloak`, `Đăng nhập` chuyển sang **chuyển hướng OIDC (Authorization Code + PKCE)** tới trang đăng nhập của `Keycloak`; `AdminUI` không còn form nhập credential nội bộ. Các màn `Quên mật khẩu`/`Đặt lại mật khẩu` **do `Keycloak` đảm nhiệm** (trang hosted của Keycloak) → gỡ khỏi `AdminUI`. Việc quản lý `Tài khoản người dùng`/vai trò cho các vai trò **đăng nhập** và `Thông tin xác thực IntegrationClient` cũng chuyển sang **Keycloak Admin Console** (ngoài `AdminUI`); chỉ còn màn `Hồ sơ người nhận EndUser` giữ trong `AdminUI`. Chi tiết: FR-21→FR-25, `docs/architecture.md` mục 8.
 
 ### 2.2 Mapping màn hình ↔ FR
 | Màn hình / Khu vực (tên hiển thị / code) | Mục đích chính | FR liên quan |
 |---|---|---|
-| `Đăng nhập` / `Login` | Xác thực truy cập `AdminUI` bằng credential nội bộ và `JwtBearer`, định hướng theo vai trò `RBAC`. | FR-16, FR-19, NFR-05 |
-| `Quên mật khẩu` / `ForgotPassword`, `Đặt lại mật khẩu` / `ResetPassword` | Yêu cầu và hoàn tất đặt lại mật khẩu tự phục vụ qua link/token email. | FR-19, NFR-05 |
+| `Đăng nhập` / `Login` | Xác thực truy cập `AdminUI` bằng credential nội bộ và `JwtBearer`, định hướng theo vai trò `RBAC`. **(DEC-010 — kế hoạch Phase 14):** chuyển sang chuyển hướng OIDC + PKCE tới `Keycloak`. | FR-16, FR-19 *(→ FR-21)*, NFR-05 |
+| `Quên mật khẩu` / `ForgotPassword`, `Đặt lại mật khẩu` / `ResetPassword` | Yêu cầu và hoàn tất đặt lại mật khẩu tự phục vụ qua link/token email. **(DEC-010 — kế hoạch Phase 14):** do `Keycloak` đảm nhiệm (trang hosted), gỡ khỏi `AdminUI`. | FR-19 *(Superseded — Keycloak)*, NFR-05 |
 | `Tổng quan` / `Dashboard` | Theo dõi hoạt động tổng thể, tóm tắt số liệu/ tình trạng (`Kiểm tra sức khỏe`, thông báo gần đây, DLQ cần chú ý). | FR-15, FR-16 (phần giám sát hoạt động) |
 | `Thông báo` (Danh sách & Chi tiết) / `Notification` | Tra cứu `Thông báo`, xem `Trạng thái thông báo`, thông tin người nhận/kênh, truy vết theo `Mã tương quan` (`MessageId`/`notificationId`). | FR-06, FR-14, FR-16 |
 | `Nhật ký gửi thông báo` & `Lần thử gửi` (trong Chi tiết `Thông báo`) / `NotificationDeliveryLog`, `DeliveryAttempt` | Xem lịch sử gửi/thử gửi, lỗi, thời gian, số lần `Thử lại`. | FR-14, FR-08 (hiển thị kết quả retry) |
@@ -76,6 +78,12 @@ Admin UI
   - **Error:** Sai thông tin, tài khoản không có quyền, phiên hết hạn, lỗi mạng/hệ thống; hiển thị thông báo rõ và cho phép thử lại.
   - **Success:** Đăng nhập thành công, điều hướng tới `Tổng quan`.
 - **Quyền:** Chỉ vai trò được phép truy cập `AdminUI`.
+
+> **Cập nhật (DEC-010 — kế hoạch Phase 14): Đăng nhập OIDC qua `Keycloak`.** Thay cho form credential nội bộ, luồng đăng nhập chuyển sang OIDC Authorization Code + PKCE:
+> - **Bước chính:** (1) Người dùng mở `AdminUI` khi chưa có phiên → `AdminUI` chuyển hướng tới trang đăng nhập `Keycloak`. (2) Người dùng xác thực tại `Keycloak` (gồm cả "Quên mật khẩu" trên trang Keycloak nếu cần). (3) `Keycloak` chuyển hướng về `AdminUI` kèm authorization code → `AdminUI` đổi lấy `JWT` (access/id/refresh). (4) `AdminUI` gọi API với access token; API validate RS256/`JWKS` và áp `RBAC` theo Keycloak roles. (5) Chuyển đến `Tổng quan`.
+> - **Trạng thái bắt buộc:** **Loading** (đang chuyển hướng/đổi token — hiển thị trạng thái chờ, không có form nhập liệu trên `AdminUI`); **Error** (xác thực thất bại/không đủ quyền/lỗi callback OIDC/phiên hết hạn → thông báo rõ + hành động đăng nhập lại); **Success** (có phiên hợp lệ → điều hướng `Tổng quan`). (Không còn trạng thái **Empty** của form vì `AdminUI` không nhập credential.)
+> - **`Đăng xuất`:** gọi end-session của `Keycloak` (OIDC logout) rồi dọn phiên cục bộ.
+> - **UI copy/thuật ngữ:** giữ đúng `Đăng nhập`/`Đăng xuất` theo `docs/domain-glossary.md`.
 
 ### 3.2 Tổng quan / `Dashboard`
 - **Mục tiêu:** Cung cấp cái nhìn nhanh về hoạt động và tình trạng hệ thống.
@@ -143,6 +151,9 @@ Admin UI
 - **Trạng thái bắt buộc:** Loading / Empty / Error / Success. Validation rõ khi thiếu mapping bắt buộc hoặc event type không hợp lệ.
 
 ### 3.9 Quên mật khẩu / `ForgotPassword` và Đặt lại mật khẩu / `ResetPassword`
+
+> **Cập nhật (DEC-010 — kế hoạch Phase 14): chuyển sang `Keycloak`.** Luồng quên/đặt lại mật khẩu **do `Keycloak` đảm nhiệm** trên trang hosted của Keycloak (truy cập từ trang đăng nhập Keycloak). `AdminUI` **gỡ** hai màn này; không còn `PasswordResetToken`/gửi email đặt lại từ hệ thống. Mô tả dưới đây là thiết kế nội bộ **bị thay thế**, giữ để truy vết.
+
 - **Mục tiêu:** Cho phép `SystemAdministrator`/`BusinessOperator` tự đặt lại mật khẩu khi quên thông qua link/token gửi email.
 - **Bước chính:**
   1. Tại `Đăng nhập`, chọn "Quên mật khẩu" → nhập thông tin định danh (theo thiết kế, ví dụ email/tên đăng nhập) → gửi yêu cầu.
@@ -156,6 +167,9 @@ Admin UI
 - **Quyền:** Không yêu cầu đăng nhập để thực hiện luồng; áp dụng kiểm soát lạm dụng/rate limit ở mức khả thi.
 
 ### 3.10 Quản lý Tài khoản người dùng / `UserAccount` và Thông tin xác thực IntegrationClient / `IntegrationClientCredential`
+
+> **Cập nhật (DEC-010 — kế hoạch Phase 14): chuyển sang `Keycloak`.** Quản lý tài khoản/vai trò cho các vai trò **đăng nhập** (`SystemAdministrator`/`BusinessOperator`) và `IntegrationClient` (client + `Service Account`/secret) chuyển sang **Keycloak Admin Console** (ngoài `AdminUI`). `AdminUI` **gỡ** hai màn này. Mô tả dưới đây là thiết kế nội bộ **bị thay thế**, giữ để truy vết.
+
 - **Mục tiêu:** `Quản trị viên hệ thống` quản lý tài khoản `SystemAdministrator`/`BusinessOperator`/`IntegrationClient`, gán vai trò `RBAC`, và quản lý client id/secret cho `IntegrationClient`.
 - **Bước chính:**
   1. Xem danh sách `Tài khoản người dùng` (lọc theo vai trò/trạng thái/từ khóa nếu có).
