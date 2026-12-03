@@ -23,28 +23,13 @@ public sealed class JwtTokenIssuer : IJwtTokenIssuer
     /// <param name="configuration">Cấu hình ứng dụng.</param>
     public JwtTokenIssuer(IConfiguration configuration)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
+        var options = JwtOptions.FromConfiguration(configuration);
 
-        _issuer = configuration["JWT_ISSUER"]
-            ?? configuration["Jwt:Issuer"]
-            ?? configuration["JwtBearer:Issuer"]
-            ?? throw new InvalidOperationException("JWT issuer configuration is missing. Configure 'JWT_ISSUER'.");
+        _issuer = options.Issuer;
+        _audience = options.Audience;
+        _expiresInMinutes = options.AccessTokenMinutes;
 
-        _audience = configuration["JWT_AUDIENCE"]
-            ?? configuration["Jwt:Audience"]
-            ?? configuration["JwtBearer:Audience"]
-            ?? throw new InvalidOperationException("JWT audience configuration is missing. Configure 'JWT_AUDIENCE'.");
-
-        var signingKey = configuration["JWT_SIGNING_KEY"]
-            ?? configuration["Jwt:SigningKey"]
-            ?? configuration["JwtBearer:SigningKey"]
-            ?? throw new InvalidOperationException("JWT signing key configuration is missing. Configure 'JWT_SIGNING_KEY'.");
-
-        _expiresInMinutes = int.TryParse(configuration["JWT_ACCESS_TOKEN_MINUTES"], out var minutes) && minutes > 0
-            ? minutes
-            : 60;
-
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.SigningKey));
         _signingCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
     }
 

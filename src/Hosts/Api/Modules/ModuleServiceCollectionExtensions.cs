@@ -28,13 +28,7 @@ public static class ModuleServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-
-        // Đăng ký IHttpContextAccessor để lấy userId từ JWT token trong handler
-        //services.AddHttpContextAccessor();
-
         services.AddScoped(typeof(IRepository<>), typeof(RepositoryBase<>));
-
-        //services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         // Danh sách các module initializer, gọi ConfigureServices cho mỗi module
         IModuleInitializer[] modules =

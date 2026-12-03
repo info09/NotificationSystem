@@ -106,3 +106,15 @@ Mỗi quyết định là một entry riêng trong mục **Log** (heading con đ
 - **Lý do (Rationale):** Đáp ứng phạm vi quản lý được yêu cầu và hỗ trợ nghiệp vụ nhận `InAppNotification` (FR-12) trong `docs/prd.md`/`docs/architecture.md`, giữ truy vết với hệ thống nguồn.
 - **Đánh đổi/Hệ quả (Trade-off):** Phát sinh dữ liệu hồ sơ nội bộ cần quản lý vòng đời/đồng bộ kỳ vọng với nguồn; cần quy ước rõ khi `EndUser` bị khóa ảnh hưởng luồng nhận/hiển thị in-app.
 - **Trạng thái (Status):** Active
+
+### DEC-006 — Gom đọc cấu hình JWT vào `JwtOptions` dùng chung (refactor `IdentityAccess`)
+- **Ngày:** 2026-12-03
+- **Bối cảnh (Context):** Khi refactor module `IdentityAccess`, phát hiện logic đọc cấu hình `JwtBearer` (chuỗi fallback `JWT_ISSUER`/`Jwt:Issuer`/`JwtBearer:Issuer`, tương tự cho audience/signing key, và lifetime) bị lặp ở hai nơi: `Infrastructure/Security/JwtTokenIssuer` (phát hành token) và `Presentation/JwtBearerAuthenticationExtensions` (kiểm tra token). Hai bản sao dễ lệch nhau và validate không đồng nhất (issuer/audience/key chỉ null-check ở issuer, whitespace-check ở bearer).
+- **Các lựa chọn đã xem xét (Options considered):**
+  - **Giữ nguyên hai bản sao:** không thêm type — *Loại vì:* tiếp tục lặp, rủi ro lệch cấu hình/validate.
+  - **Dùng Options pattern (`IOptions<JwtOptions>` + `Bind`):** chuẩn .NET — *Loại (hiện tại) vì:* bearer validation cần giá trị đồng bộ ngay lúc đăng ký (`TokenValidationParameters`) và issuer là singleton đọc `IConfiguration` trong ctor; đưa về Options làm tăng độ phức tạp wiring mà không thêm lợi ích trong phạm vi refactor giữ-nguyên-hành-vi.
+  - **Factory tĩnh `JwtOptions.FromConfiguration(IConfiguration)`:** một nơi gói chuỗi fallback + validate, trả record đã validate — *Chọn vì:* khử trùng lặp, validate nhất quán (IsNullOrWhiteSpace cho cả ba trường) với thông điệp lỗi giữ nguyên, rủi ro thấp, cả hai nơi dùng chung.
+- **Quyết định (Decision):** Thêm `IdentityAccess.Infrastructure.Security.JwtOptions` (record) với factory `FromConfiguration`; `JwtTokenIssuer` và `JwtBearerAuthenticationExtensions` dùng chung factory này thay cho logic đọc lặp.
+- **Lý do (Rationale):** Giảm trùng lặp và nguồn lỗi cấu hình bảo mật (NFR-05), giữ nguyên hành vi JWT hiện có (HS256, lifetime mặc định 60', ClockSkew 1'); bám chuẩn code `docs/conventions.md` (DRY, không hardcode secret, cấu hình qua env/secret store).
+- **Đánh đổi/Hệ quả (Trade-off):** Validate ở `JwtTokenIssuer` chặt hơn trước một chút (whitespace bị coi là thiếu cấu hình, trước đây chỉ null); đây là thay đổi an toàn, không ảnh hưởng cấu hình hợp lệ hiện có.
+- **Trạng thái (Status):** Active

@@ -1,4 +1,5 @@
 using BuildingBlocks.SharedKernel.Api;
+using IdentityAccess.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -26,32 +27,8 @@ public static class JwtBearerAuthenticationExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var issuer = configuration["JWT_ISSUER"]
-            ?? configuration["Jwt:Issuer"]
-            ?? configuration["JwtBearer:Issuer"];
-        var audience = configuration["JWT_AUDIENCE"]
-            ?? configuration["Jwt:Audience"]
-            ?? configuration["JwtBearer:Audience"];
-        var signingKey = configuration["JWT_SIGNING_KEY"]
-            ?? configuration["Jwt:SigningKey"]
-            ?? configuration["JwtBearer:SigningKey"];
-
-        if (string.IsNullOrWhiteSpace(issuer))
-        {
-            throw new InvalidOperationException("JWT issuer configuration is missing. Configure 'JWT_ISSUER'.");
-        }
-
-        if (string.IsNullOrWhiteSpace(audience))
-        {
-            throw new InvalidOperationException("JWT audience configuration is missing. Configure 'JWT_AUDIENCE'.");
-        }
-
-        if (string.IsNullOrWhiteSpace(signingKey))
-        {
-            throw new InvalidOperationException("JWT signing key configuration is missing. Configure 'JWT_SIGNING_KEY'.");
-        }
-
-        var signingKeyBytes = Encoding.UTF8.GetBytes(signingKey);
+        var jwtOptions = JwtOptions.FromConfiguration(configuration);
+        var signingKeyBytes = Encoding.UTF8.GetBytes(jwtOptions.SigningKey);
 
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -60,9 +37,9 @@ public static class JwtBearerAuthenticationExtensions
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidIssuer = issuer,
+                    ValidIssuer = jwtOptions.Issuer,
                     ValidateAudience = true,
-                    ValidAudience = audience,
+                    ValidAudience = jwtOptions.Audience,
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(signingKeyBytes),
                     ValidateLifetime = true,
