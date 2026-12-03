@@ -98,6 +98,10 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-notification-system-dev}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-notification-system-dev}
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-dev-only-change-this-signing-key-min-32-chars-000000}
+      # Keycloak-mode (DEC-010/DEC-012): có Keycloak:Authority -> API validate RS256/JWKS theo realm.
+      Keycloak__Authority: ${KEYCLOAK_INTERNAL_AUTHORITY:-http://keycloak:8080/realms/notification-system}
+      Keycloak__Audience: ${KEYCLOAK_AUDIENCE:-notification-system-api}
+      Keycloak__RequireHttpsMetadata: ${KEYCLOAK_REQUIRE_HTTPS_METADATA:-false}
       RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
       RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
       RABBITMQ_USER: ${RABBITMQ_USER:-guest}
@@ -115,6 +119,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     networks:
       - notification-network
 

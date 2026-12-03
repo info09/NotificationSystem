@@ -11,11 +11,16 @@ namespace IdentityAccess.Presentation;
 
 /// <summary>
 /// Phương thức mở rộng cấu hình xác thực JWT Bearer cho module IdentityAccess.
+/// Hỗ trợ hai chế độ (DEC-010/DEC-012):
+/// - <b>Keycloak</b> (khi cấu hình <c>Keycloak:Authority</c>): validate token do Keycloak phát bằng
+///   RS256 qua JWKS của realm, đúng issuer/audience.
+/// - <b>JWT nội bộ (HS256)</b>: giữ cho giai đoạn chuyển tiếp/môi trường chưa cấu hình Keycloak
+///   (sẽ gỡ ở ST-P14-08).
 /// </summary>
 public static class JwtBearerAuthenticationExtensions
 {
     /// <summary>
-    /// Đăng ký xác thực JWT Bearer và cấu hình kiểm tra token.
+    /// Đăng ký xác thực JWT Bearer. Tự chọn chế độ Keycloak nếu đã cấu hình, ngược lại dùng JWT nội bộ (HS256).
     /// </summary>
     /// <param name="services">Tập hợp dịch vụ của ứng dụng.</param>
     /// <param name="configuration">Cấu hình ứng dụng.</param>
@@ -27,62 +32,115 @@ public static class JwtBearerAuthenticationExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var jwtOptions = JwtOptions.FromConfiguration(configuration);
-        var signingKeyBytes = Encoding.UTF8.GetBytes(jwtOptions.SigningKey);
+        var keycloakOptions = KeycloakAuthenticationOptions.FromConfiguration(configuration);
 
-        services
-            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidIssuer = jwtOptions.Issuer,
-                    ValidateAudience = true,
-                    ValidAudience = jwtOptions.Audience,
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(signingKeyBytes),
-                    ValidateLifetime = true,
-                    ClockSkew = TimeSpan.FromMinutes(1)
-                };
+        var authenticationBuilder = services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme);
 
-                options.Events = new JwtBearerEvents
-                {
-                    OnChallenge = async context =>
-                    {
-                        context.HandleResponse();
-
-                        if (context.HttpContext.Response.HasStarted)
-                        {
-                            return;
-                        }
-
-                        await Results.Problem(
-                                title: "Unauthorized",
-                                detail: "Authentication is required to access this resource.",
-                                statusCode: StatusCodes.Status401Unauthorized,
-                                instance: context.HttpContext.Request.Path,
-                                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Unauthorized })
-                            .ExecuteAsync(context.HttpContext);
-                    },
-                    OnForbidden = async context =>
-                    {
-                        if (context.HttpContext.Response.HasStarted)
-                        {
-                            return;
-                        }
-
-                        await Results.Problem(
-                                title: "Forbidden",
-                                detail: "You do not have permission to access this resource.",
-                                statusCode: StatusCodes.Status403Forbidden,
-                                instance: context.HttpContext.Request.Path,
-                                extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Forbidden })
-                            .ExecuteAsync(context.HttpContext);
-                    }
-                };
-            });
+        if (keycloakOptions is not null)
+        {
+            authenticationBuilder.AddJwtBearer(options => ConfigureKeycloak(options, keycloakOptions));
+        }
+        else
+        {
+            var jwtOptions = JwtOptions.FromConfiguration(configuration);
+            authenticationBuilder.AddJwtBearer(options => ConfigureInternalHs256(options, jwtOptions));
+        }
 
         return services;
+    }
+
+    /// <summary>
+    /// Cấu hình validate token Keycloak: RS256 qua JWKS của realm, đúng issuer/audience, kiểm tra hạn.
+    /// </summary>
+    private static void ConfigureKeycloak(JwtBearerOptions options, KeycloakAuthenticationOptions keycloak)
+    {
+        options.Authority = keycloak.Authority;
+        if (keycloak.MetadataAddress is not null)
+        {
+            options.MetadataAddress = keycloak.MetadataAddress;
+        }
+
+        options.RequireHttpsMetadata = keycloak.RequireHttpsMetadata;
+
+        var validateAudience = !string.IsNullOrWhiteSpace(keycloak.Audience);
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = keycloak.Authority,
+            ValidateAudience = validateAudience,
+            ValidAudience = keycloak.Audience,
+            ValidateIssuerSigningKey = true,
+            ValidateLifetime = true,
+            // Chỉ chấp nhận chữ ký bất đối xứng RS256 (khóa công khai từ JWKS); loại HS256.
+            ValidAlgorithms = new[] { SecurityAlgorithms.RsaSha256 },
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+
+        options.Events = BuildJwtBearerEvents();
+    }
+
+    /// <summary>
+    /// Cấu hình validate token JWT nội bộ (HS256) — giữ cho giai đoạn chuyển tiếp (gỡ ở ST-P14-08).
+    /// </summary>
+    private static void ConfigureInternalHs256(JwtBearerOptions options, JwtOptions jwtOptions)
+    {
+        var signingKeyBytes = Encoding.UTF8.GetBytes(jwtOptions.SigningKey);
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(signingKeyBytes),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+
+        options.Events = BuildJwtBearerEvents();
+    }
+
+    /// <summary>
+    /// Sự kiện trả về ProblemDetails nhất quán cho 401/403 (dùng chung cho cả hai chế độ).
+    /// </summary>
+    private static JwtBearerEvents BuildJwtBearerEvents()
+    {
+        return new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+
+                if (context.HttpContext.Response.HasStarted)
+                {
+                    return;
+                }
+
+                await Results.Problem(
+                        title: "Unauthorized",
+                        detail: "Authentication is required to access this resource.",
+                        statusCode: StatusCodes.Status401Unauthorized,
+                        instance: context.HttpContext.Request.Path,
+                        extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Unauthorized })
+                    .ExecuteAsync(context.HttpContext);
+            },
+            OnForbidden = async context =>
+            {
+                if (context.HttpContext.Response.HasStarted)
+                {
+                    return;
+                }
+
+                await Results.Problem(
+                        title: "Forbidden",
+                        detail: "You do not have permission to access this resource.",
+                        statusCode: StatusCodes.Status403Forbidden,
+                        instance: context.HttpContext.Request.Path,
+                        extensions: new Dictionary<string, object?> { ["code"] = ApiProblemCodes.Forbidden })
+                    .ExecuteAsync(context.HttpContext);
+            }
+        };
     }
 }
