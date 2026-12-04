@@ -1,6 +1,7 @@
 using Administration.Presentation;
 using Api.HealthChecks;
 using Api.Modules;
+using Api.OpenApi;
 using BuildingBlocks.Observability;
 using BuildingBlocks.Observability.Correlation;
 using BuildingBlocks.Observability.Logging;
@@ -22,7 +23,11 @@ builder.UseStructuredLogging();
 builder.AddOpenTelemetryObservability(instrumentAspNetCore: true);
 
 builder.Services.AddModules(builder.Configuration);
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<OpenApiInfoAndSecurityDocumentTransformer>();
+    options.AddOperationTransformer<OpenApiSecurityRequirementOperationTransformer>();
+});
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>

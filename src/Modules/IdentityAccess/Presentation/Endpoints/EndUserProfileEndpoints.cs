@@ -19,13 +19,20 @@ internal static class EndUserProfileEndpoints
     /// <returns>Nhóm route để chuỗi cấu hình.</returns>
     internal static RouteGroupBuilder MapEndUserProfileEndpoints(this RouteGroupBuilder group)
     {
-        group.MapGet("/", HandleGetEndUserProfilesAsync);
-        group.MapGet("/by-external-id/{externalUserId}", HandleGetEndUserProfileByExternalUserIdAsync);
-        group.MapGet("/{id:guid}", HandleGetEndUserProfileByIdAsync);
-        group.MapPost("/", HandleCreateEndUserProfileAsync);
-        group.MapPut("/{id:guid}", HandleUpdateEndUserProfileAsync);
-        group.MapPost("/{id:guid}/lock", HandleLockEndUserProfileAsync);
-        group.MapPost("/{id:guid}/unlock", HandleUnlockEndUserProfileAsync);
+        group.MapGet("/", HandleGetEndUserProfilesAsync)
+            .WithName("GetEndUserProfiles").WithSummary("Truy vấn danh sách Hồ sơ người nhận EndUser");
+        group.MapGet("/by-external-id/{externalUserId}", HandleGetEndUserProfileByExternalUserIdAsync)
+            .WithName("GetEndUserProfileByExternalUserId").WithSummary("Lấy Hồ sơ người nhận EndUser theo mã định danh ngoài");
+        group.MapGet("/{id:guid}", HandleGetEndUserProfileByIdAsync)
+            .WithName("GetEndUserProfileById").WithSummary("Lấy chi tiết Hồ sơ người nhận EndUser");
+        group.MapPost("/", HandleCreateEndUserProfileAsync)
+            .WithName("CreateEndUserProfile").WithSummary("Tạo Hồ sơ người nhận EndUser");
+        group.MapPut("/{id:guid}", HandleUpdateEndUserProfileAsync)
+            .WithName("UpdateEndUserProfile").WithSummary("Cập nhật Hồ sơ người nhận EndUser");
+        group.MapPost("/{id:guid}/lock", HandleLockEndUserProfileAsync)
+            .WithName("LockEndUserProfile").WithSummary("Khóa Hồ sơ người nhận EndUser");
+        group.MapPost("/{id:guid}/unlock", HandleUnlockEndUserProfileAsync)
+            .WithName("UnlockEndUserProfile").WithSummary("Mở khóa Hồ sơ người nhận EndUser");
         return group;
     }
 

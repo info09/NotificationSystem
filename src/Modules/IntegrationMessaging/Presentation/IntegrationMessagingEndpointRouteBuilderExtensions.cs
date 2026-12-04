@@ -26,6 +26,9 @@ public static class IntegrationMessagingEndpointRouteBuilderExtensions
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapPost("/api/integration-events", HandleReceiveIntegrationEventAsync)
+            .WithName("ReceiveIntegrationEvent")
+            .WithSummary("Tiếp nhận Sự kiện tích hợp")
+            .WithDescription("Nhận envelope Sự kiện tích hợp từ hệ thống nguồn (idempotent theo IdempotencyKey). Chỉ IntegrationClient được phép.")
             .WithTags("IntegrationMessaging")
             .RequireAuthorization(RbacPolicies.IntegrationClient)
             .RequireRateLimiting("ingest");

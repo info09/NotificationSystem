@@ -28,18 +28,26 @@ public static class AdministrationEndpointRouteBuilderExtensions
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapGet("/api/admin/dashboard/summary", HandleGetDashboardSummaryAsync)
+            .WithName("GetDashboardSummary")
+            .WithSummary("Tổng hợp dữ liệu Tổng quan vận hành")
             .WithTags("Administration")
             .RequireAuthorization(RbacPolicies.NotificationRead);
 
         endpoints.MapGet("/api/admin/dead-letter-queues/{queueName}/messages", HandleGetDeadLetterMessagesAsync)
+            .WithName("GetDeadLetterMessages")
+            .WithSummary("Truy vấn Thông điệp trong Hàng đợi thư chết")
             .WithTags("Administration")
             .RequireAuthorization(RbacPolicies.DeadLetterQueueRead);
 
         endpoints.MapPost("/api/admin/dead-letter-queues/{queueName}/messages/{messageId}/resend", HandleResendDeadLetterMessageAsync)
+            .WithName("ResendDeadLetterMessage")
+            .WithSummary("Gửi lại Thông điệp từ Hàng đợi thư chết")
             .WithTags("Administration")
             .RequireAuthorization(RbacPolicies.DeadLetterQueueResend);
 
         endpoints.MapGet("/api/admin/audit-logs", HandleGetAuditLogsAsync)
+            .WithName("GetAuditLogs")
+            .WithSummary("Truy vấn Nhật ký kiểm toán")
             .WithTags("Administration")
             .RequireAuthorization(RbacPolicies.AuditLogRead);
 

@@ -32,31 +32,46 @@ public static class TemplateConfigurationEndpointRouteBuilderExtensions
             .WithTags("TemplateConfiguration")
             .RequireAuthorization(RbacPolicies.SystemAdministrator);
 
-        group.MapGet("/", HandleGetNotificationTemplatesAsync);
-        group.MapGet("/{id:guid}", HandleGetNotificationTemplateByIdAsync);
-        group.MapPost("/", HandleCreateNotificationTemplateAsync);
-        group.MapPut("/{id:guid}", HandleUpdateNotificationTemplateAsync);
-        group.MapDelete("/{id:guid}", HandleDeleteNotificationTemplateAsync);
+        group.MapGet("/", HandleGetNotificationTemplatesAsync)
+            .WithName("GetNotificationTemplates").WithSummary("Truy vấn danh sách Mẫu thông báo");
+        group.MapGet("/{id:guid}", HandleGetNotificationTemplateByIdAsync)
+            .WithName("GetNotificationTemplateById").WithSummary("Lấy chi tiết Mẫu thông báo");
+        group.MapPost("/", HandleCreateNotificationTemplateAsync)
+            .WithName("CreateNotificationTemplate").WithSummary("Tạo Mẫu thông báo");
+        group.MapPut("/{id:guid}", HandleUpdateNotificationTemplateAsync)
+            .WithName("UpdateNotificationTemplate").WithSummary("Cập nhật Mẫu thông báo");
+        group.MapDelete("/{id:guid}", HandleDeleteNotificationTemplateAsync)
+            .WithName("DeleteNotificationTemplate").WithSummary("Xóa Mẫu thông báo");
 
         var channelConfigGroup = endpoints.MapGroup("/api/admin/notification-channel-configs")
             .WithTags("TemplateConfiguration")
             .RequireAuthorization(RbacPolicies.SystemAdministrator);
 
-        channelConfigGroup.MapGet("/", HandleGetNotificationChannelConfigsAsync);
-        channelConfigGroup.MapGet("/{id:guid}", HandleGetNotificationChannelConfigByIdAsync);
-        channelConfigGroup.MapPost("/", HandleCreateNotificationChannelConfigAsync);
-        channelConfigGroup.MapPut("/{id:guid}", HandleUpdateNotificationChannelConfigAsync);
-        channelConfigGroup.MapDelete("/{id:guid}", HandleDeleteNotificationChannelConfigAsync);
+        channelConfigGroup.MapGet("/", HandleGetNotificationChannelConfigsAsync)
+            .WithName("GetNotificationChannelConfigs").WithSummary("Truy vấn danh sách Cấu hình kênh thông báo");
+        channelConfigGroup.MapGet("/{id:guid}", HandleGetNotificationChannelConfigByIdAsync)
+            .WithName("GetNotificationChannelConfigById").WithSummary("Lấy chi tiết Cấu hình kênh thông báo");
+        channelConfigGroup.MapPost("/", HandleCreateNotificationChannelConfigAsync)
+            .WithName("CreateNotificationChannelConfig").WithSummary("Tạo Cấu hình kênh thông báo");
+        channelConfigGroup.MapPut("/{id:guid}", HandleUpdateNotificationChannelConfigAsync)
+            .WithName("UpdateNotificationChannelConfig").WithSummary("Cập nhật Cấu hình kênh thông báo");
+        channelConfigGroup.MapDelete("/{id:guid}", HandleDeleteNotificationChannelConfigAsync)
+            .WithName("DeleteNotificationChannelConfig").WithSummary("Xóa Cấu hình kênh thông báo");
 
         var integrationEventRouteGroup = endpoints.MapGroup("/api/admin/integration-event-routes")
             .WithTags("TemplateConfiguration")
             .RequireAuthorization(RbacPolicies.SystemAdministrator);
 
-        integrationEventRouteGroup.MapGet("/", HandleGetIntegrationEventRoutesAsync);
-        integrationEventRouteGroup.MapGet("/{id:guid}", HandleGetIntegrationEventRouteByIdAsync);
-        integrationEventRouteGroup.MapPost("/", HandleCreateIntegrationEventRouteAsync);
-        integrationEventRouteGroup.MapPut("/{id:guid}", HandleUpdateIntegrationEventRouteAsync);
-        integrationEventRouteGroup.MapDelete("/{id:guid}", HandleDeleteIntegrationEventRouteAsync);
+        integrationEventRouteGroup.MapGet("/", HandleGetIntegrationEventRoutesAsync)
+            .WithName("GetIntegrationEventRoutes").WithSummary("Truy vấn danh sách Định tuyến sự kiện tích hợp");
+        integrationEventRouteGroup.MapGet("/{id:guid}", HandleGetIntegrationEventRouteByIdAsync)
+            .WithName("GetIntegrationEventRouteById").WithSummary("Lấy chi tiết Định tuyến sự kiện tích hợp");
+        integrationEventRouteGroup.MapPost("/", HandleCreateIntegrationEventRouteAsync)
+            .WithName("CreateIntegrationEventRoute").WithSummary("Tạo Định tuyến sự kiện tích hợp");
+        integrationEventRouteGroup.MapPut("/{id:guid}", HandleUpdateIntegrationEventRouteAsync)
+            .WithName("UpdateIntegrationEventRoute").WithSummary("Cập nhật Định tuyến sự kiện tích hợp");
+        integrationEventRouteGroup.MapDelete("/{id:guid}", HandleDeleteIntegrationEventRouteAsync)
+            .WithName("DeleteIntegrationEventRoute").WithSummary("Xóa Định tuyến sự kiện tích hợp");
 
         return endpoints;
     }

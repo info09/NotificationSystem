@@ -31,15 +31,23 @@ public static class NotificationEndpointRouteBuilderExtensions
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapPost("/api/notifications", HandleCreateNotificationAsync)
+            .WithName("CreateNotification")
+            .WithSummary("Tạo Thông báo mới")
+            .WithDescription("Tiếp nhận yêu cầu tạo Thông báo (idempotent theo IdempotencyKey). Chỉ IntegrationClient được phép.")
             .WithTags("Notification")
             .RequireAuthorization(RbacPolicies.IntegrationClient)
             .RequireRateLimiting("ingest");
 
         endpoints.MapGet("/api/notifications", HandleGetNotificationsAsync)
+            .WithName("GetNotifications")
+            .WithSummary("Truy vấn danh sách Thông báo")
+            .WithDescription("Lọc theo trạng thái, kênh gửi, khoảng thời gian tạo; phân trang.")
             .WithTags("Notification")
             .RequireAuthorization(RbacPolicies.NotificationRead);
 
         endpoints.MapGet("/api/notifications/{id:guid}", HandleGetNotificationByIdAsync)
+            .WithName("GetNotificationById")
+            .WithSummary("Lấy chi tiết Thông báo theo mã định danh")
             .WithTags("Notification")
             .RequireAuthorization(RbacPolicies.NotificationRead);
 

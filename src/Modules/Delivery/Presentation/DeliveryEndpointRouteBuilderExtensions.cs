@@ -34,22 +34,32 @@ public static class DeliveryEndpointRouteBuilderExtensions
         ArgumentNullException.ThrowIfNull(endpoints);
 
         endpoints.MapGet("/api/in-app-notifications/unread-count", HandleGetUnreadCountAsync)
+            .WithName("GetUnreadInAppNotificationCount")
+            .WithSummary("Đếm số Thông báo trong ứng dụng chưa đọc")
             .WithTags("InAppNotification")
             .RequireAuthorization();
 
         endpoints.MapGet("/api/in-app-notifications", HandleGetInAppNotificationsAsync)
+            .WithName("GetInAppNotifications")
+            .WithSummary("Truy vấn danh sách Thông báo trong ứng dụng")
             .WithTags("InAppNotification")
             .RequireAuthorization();
 
         endpoints.MapGet("/api/in-app-notifications/{id:guid}", HandleGetInAppNotificationByIdAsync)
+            .WithName("GetInAppNotificationById")
+            .WithSummary("Lấy chi tiết Thông báo trong ứng dụng")
             .WithTags("InAppNotification")
             .RequireAuthorization();
 
         endpoints.MapPut("/api/in-app-notifications/{id:guid}/read", HandleMarkInAppNotificationAsReadAsync)
+            .WithName("MarkInAppNotificationAsRead")
+            .WithSummary("Đánh dấu Thông báo trong ứng dụng là đã đọc")
             .WithTags("InAppNotification")
             .RequireAuthorization();
 
         endpoints.MapGet("/api/notifications/{notificationId:guid}/delivery-history", HandleGetNotificationDeliveryHistoryAsync)
+            .WithName("GetNotificationDeliveryHistory")
+            .WithSummary("Truy vấn Lịch sử gửi của Thông báo")
             .WithTags("NotificationDeliveryHistory")
             .RequireAuthorization(RbacPolicies.NotificationRead);
 

@@ -22,17 +22,28 @@ internal static class UserAccountEndpoints
     /// <returns>Nhóm route để chuỗi cấu hình.</returns>
     internal static RouteGroupBuilder MapUserAccountEndpoints(this RouteGroupBuilder group)
     {
-        group.MapGet("/", HandleGetUserAccountsAsync);
-        group.MapGet("/{id:guid}", HandleGetUserAccountByIdAsync);
-        group.MapPost("/", HandleCreateUserAccountAsync);
-        group.MapPut("/{id:guid}", HandleUpdateUserAccountAsync);
-        group.MapPost("/{id:guid}/lock", HandleLockUserAccountAsync);
-        group.MapPost("/{id:guid}/unlock", HandleUnlockUserAccountAsync);
-        group.MapDelete("/{id:guid}", HandleDeleteUserAccountAsync);
-        group.MapGet("/{id:guid}/credentials", HandleGetCredentialsAsync);
-        group.MapPost("/{id:guid}/credentials", HandleCreateCredentialAsync);
-        group.MapPost("/{id:guid}/credentials/{credentialId:guid}/rotate", HandleRotateCredentialAsync);
-        group.MapPost("/{id:guid}/credentials/{credentialId:guid}/revoke", HandleRevokeCredentialAsync);
+        group.MapGet("/", HandleGetUserAccountsAsync)
+            .WithName("GetUserAccounts").WithSummary("Truy vấn danh sách Tài khoản người dùng");
+        group.MapGet("/{id:guid}", HandleGetUserAccountByIdAsync)
+            .WithName("GetUserAccountById").WithSummary("Lấy chi tiết Tài khoản người dùng");
+        group.MapPost("/", HandleCreateUserAccountAsync)
+            .WithName("CreateUserAccount").WithSummary("Tạo Tài khoản người dùng");
+        group.MapPut("/{id:guid}", HandleUpdateUserAccountAsync)
+            .WithName("UpdateUserAccount").WithSummary("Cập nhật Tài khoản người dùng");
+        group.MapPost("/{id:guid}/lock", HandleLockUserAccountAsync)
+            .WithName("LockUserAccount").WithSummary("Khóa Tài khoản người dùng");
+        group.MapPost("/{id:guid}/unlock", HandleUnlockUserAccountAsync)
+            .WithName("UnlockUserAccount").WithSummary("Mở khóa Tài khoản người dùng");
+        group.MapDelete("/{id:guid}", HandleDeleteUserAccountAsync)
+            .WithName("DeleteUserAccount").WithSummary("Xóa Tài khoản người dùng");
+        group.MapGet("/{id:guid}/credentials", HandleGetCredentialsAsync)
+            .WithName("GetIntegrationClientCredentials").WithSummary("Truy vấn Thông tin xác thực IntegrationClient");
+        group.MapPost("/{id:guid}/credentials", HandleCreateCredentialAsync)
+            .WithName("CreateIntegrationClientCredential").WithSummary("Tạo Thông tin xác thực IntegrationClient");
+        group.MapPost("/{id:guid}/credentials/{credentialId:guid}/rotate", HandleRotateCredentialAsync)
+            .WithName("RotateIntegrationClientCredential").WithSummary("Xoay vòng Thông tin xác thực IntegrationClient");
+        group.MapPost("/{id:guid}/credentials/{credentialId:guid}/revoke", HandleRevokeCredentialAsync)
+            .WithName("RevokeIntegrationClientCredential").WithSummary("Thu hồi Thông tin xác thực IntegrationClient");
         return group;
     }
 

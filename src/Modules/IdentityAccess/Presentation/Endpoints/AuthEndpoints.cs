@@ -22,21 +22,29 @@ internal static class AuthEndpoints
     internal static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapPost("/api/auth/client-credentials/token", HandleIssueClientCredentialsTokenAsync)
+            .WithName("IssueClientCredentialsToken")
+            .WithSummary("Phát token theo client credentials (giai đoạn chuyển tiếp)")
             .WithTags("IdentityAccess")
             .AllowAnonymous()
             .RequireRateLimiting("auth-strict");
 
         endpoints.MapPost("/api/auth/login", HandleLoginAsync)
+            .WithName("Login")
+            .WithSummary("Đăng nhập (giai đoạn chuyển tiếp)")
             .WithTags("IdentityAccess")
             .AllowAnonymous()
             .RequireRateLimiting("auth-strict");
 
         endpoints.MapPost("/api/auth/password-reset/request", HandleRequestPasswordResetAsync)
+            .WithName("RequestPasswordReset")
+            .WithSummary("Yêu cầu đặt lại mật khẩu (giai đoạn chuyển tiếp)")
             .WithTags("IdentityAccess")
             .AllowAnonymous()
             .RequireRateLimiting("auth-strict");
 
         endpoints.MapPost("/api/auth/password-reset/confirm", HandleConfirmPasswordResetAsync)
+            .WithName("ConfirmPasswordReset")
+            .WithSummary("Xác nhận đặt lại mật khẩu (giai đoạn chuyển tiếp)")
             .WithTags("IdentityAccess")
             .AllowAnonymous()
             .RequireRateLimiting("auth-strict");
