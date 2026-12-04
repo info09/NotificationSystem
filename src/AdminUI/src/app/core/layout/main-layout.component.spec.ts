@@ -40,7 +40,7 @@ describe('MainLayoutComponent', () => {
 
   it('should hide admin navigation for non-admin user', () => {
     const text = fixture.nativeElement.textContent as string;
-    expect(text).not.toContain('Tài khoản người dùng');
+    expect(text).not.toContain('Mẫu thông báo');
     expect(text).not.toContain('Hồ sơ người nhận EndUser');
   });
 

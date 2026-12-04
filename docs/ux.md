@@ -30,11 +30,9 @@ Admin UI
    ├─ Hàng đợi thư chết / DeadLetterQueue
    │  ├─ Danh sách Hàng đợi thư chết
    │  └─ Chi tiết & thao tác Gửi lại / Resend
-   ├─ Quản lý người dùng (Quản trị viên hệ thống)
-   │  ├─ Tài khoản người dùng / UserAccount
-   │  │  └─ Chi tiết/Chỉnh sửa & Gán vai trò (RBAC)
-   │  ├─ Thông tin xác thực IntegrationClient / IntegrationClientCredential
+   ├─ Quản lý người nhận (Quản trị viên hệ thống)
    │  └─ Hồ sơ người nhận EndUser / EndUserProfile
+   │     (Tài khoản người dùng/vai trò & Thông tin xác thực IntegrationClient: quản lý tại Keycloak Admin Console — đã gỡ khỏi AdminUI, DEC-016)
    └─ Cấu hình (Quản trị viên hệ thống)
       ├─ Mẫu thông báo / NotificationTemplate
       ├─ Cấu hình kênh thông báo / NotificationChannelConfig
@@ -54,8 +52,8 @@ Admin UI
 | `Thông báo` (Danh sách & Chi tiết) / `Notification` | Tra cứu `Thông báo`, xem `Trạng thái thông báo`, thông tin người nhận/kênh, truy vết theo `Mã tương quan` (`MessageId`/`notificationId`). | FR-06, FR-14, FR-16 |
 | `Nhật ký gửi thông báo` & `Lần thử gửi` (trong Chi tiết `Thông báo`) / `NotificationDeliveryLog`, `DeliveryAttempt` | Xem lịch sử gửi/thử gửi, lỗi, thời gian, số lần `Thử lại`. | FR-14, FR-08 (hiển thị kết quả retry) |
 | `Hàng đợi thư chết` / `DeadLetterQueue` | Xem thông điệp/thông báo lỗi trong DLQ, nguyên nhân, và thực hiện `Gửi lại`. | FR-09, FR-16 |
-| `Tài khoản người dùng` / `UserAccount` | Quản lý tài khoản `SystemAdministrator`/`BusinessOperator`/`IntegrationClient` (tạo/sửa/khóa/mở khóa/xóa theo chính sách, gán vai trò). | FR-17, FR-16, NFR-05 |
-| `Thông tin xác thực IntegrationClient` / `IntegrationClientCredential` | Quản lý client id/secret (cấp/rotate/vô hiệu hóa) cho `IntegrationClient`. | FR-18, NFR-05 |
+| `Tài khoản người dùng` / `UserAccount` | ~~Quản lý tài khoản `SystemAdministrator`/`BusinessOperator`/`IntegrationClient` (tạo/sửa/khóa/mở khóa/xóa theo chính sách, gán vai trò).~~ **(Superseded bởi FR-24 — DEC-010/DEC-016: đã gỡ khỏi `AdminUI`; quản lý user/vai trò tại Keycloak Admin Console.)** | FR-17 *(Superseded)*, NFR-05 |
+| `Thông tin xác thực IntegrationClient` / `IntegrationClientCredential` | ~~Quản lý client id/secret (cấp/rotate/vô hiệu hóa) cho `IntegrationClient`.~~ **(Superseded bởi FR-22 — DEC-010/DEC-016: đã gỡ khỏi `AdminUI`; client + secret quản lý tại Keycloak, ST-P14-06.)** | FR-18 *(Superseded)*, NFR-05 |
 | `Hồ sơ người nhận EndUser` / `EndUserProfile` | Quản lý hồ sơ `EndUser` (tạo/sửa/khóa/mở khóa, tra cứu) theo định danh hệ thống nguồn. | FR-20, FR-12, NFR-05 |
 | `Mẫu thông báo` / `NotificationTemplate` | CRUD và quản lý nội dung/mẫu render cho `Thông báo`. | FR-16, FR-11 |
 | `Cấu hình kênh thông báo` / `NotificationChannelConfig` | Quản lý cấu hình/bật tắt kênh (`Email`, `Thông báo trong ứng dụng`) ở mức không nhạy cảm. | FR-16, FR-11, FR-12 |
@@ -168,7 +166,7 @@ Admin UI
 
 ### 3.10 Quản lý Tài khoản người dùng / `UserAccount` và Thông tin xác thực IntegrationClient / `IntegrationClientCredential`
 
-> **Cập nhật (DEC-010 — kế hoạch Phase 14): chuyển sang `Keycloak`.** Quản lý tài khoản/vai trò cho các vai trò **đăng nhập** (`SystemAdministrator`/`BusinessOperator`) và `IntegrationClient` (client + `Service Account`/secret) chuyển sang **Keycloak Admin Console** (ngoài `AdminUI`). `AdminUI` **gỡ** hai màn này. Mô tả dưới đây là thiết kế nội bộ **bị thay thế**, giữ để truy vết.
+> **Cập nhật (DEC-010/DEC-016 — đã thực hiện): chuyển sang `Keycloak`.** Quản lý tài khoản/vai trò cho các vai trò **đăng nhập** (`SystemAdministrator`/`BusinessOperator`) và `IntegrationClient` (client + `Service Account`/secret) chuyển sang **Keycloak Admin Console** (ngoài `AdminUI`). `AdminUI` **đã gỡ** hai màn này (route `/user-accounts`, mục nav, component/dialog/service/models) — quản lý user/vai trò do Keycloak đảm nhiệm (FR-24), client credentials IntegrationClient theo FR-22/ST-P14-06. Mô tả dưới đây là thiết kế nội bộ **bị thay thế**, giữ để truy vết.
 
 - **Mục tiêu:** `Quản trị viên hệ thống` quản lý tài khoản `SystemAdministrator`/`BusinessOperator`/`IntegrationClient`, gán vai trò `RBAC`, và quản lý client id/secret cho `IntegrationClient`.
 - **Bước chính:**

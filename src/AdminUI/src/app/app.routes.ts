@@ -43,14 +43,6 @@ export const routes: Routes = [
           )
       },
       {
-        path: 'user-accounts',
-        canActivate: [systemAdminGuard],
-        loadComponent: () =>
-          import('./features/user-accounts/user-accounts.component').then(
-            (m) => m.UserAccountsComponent
-          )
-      },
-      {
         path: 'end-user-profiles',
         canActivate: [systemAdminGuard],
         loadComponent: () =>
