@@ -24,6 +24,14 @@ public interface IEndUserProfileRepository
     Task<EndUserProfile?> GetByExternalUserIdAsync(string externalUserId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Lấy Hồ sơ người nhận EndUser theo Định danh chủ thể Keycloak (claim <c>sub</c>).
+    /// </summary>
+    /// <param name="keycloakSubject">Định danh chủ thể Keycloak.</param>
+    /// <param name="cancellationToken">Token hủy thao tác.</param>
+    /// <returns>Hồ sơ hoặc <c>null</c>.</returns>
+    Task<EndUserProfile?> GetByKeycloakSubjectAsync(string keycloakSubject, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Lấy danh sách Hồ sơ người nhận EndUser có phân trang.
     /// </summary>
     /// <param name="status">Trạng thái lọc.</param>
@@ -47,6 +55,15 @@ public interface IEndUserProfileRepository
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <returns><c>true</c> nếu tồn tại; ngược lại <c>false</c>.</returns>
     Task<bool> ExistsByExternalUserIdAsync(string externalUserId, Guid? excludeId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Kiểm tra tồn tại Định danh chủ thể Keycloak.
+    /// </summary>
+    /// <param name="keycloakSubject">Định danh chủ thể Keycloak.</param>
+    /// <param name="excludeId">Mã định danh cần loại trừ.</param>
+    /// <param name="cancellationToken">Token hủy thao tác.</param>
+    /// <returns><c>true</c> nếu tồn tại; ngược lại <c>false</c>.</returns>
+    Task<bool> ExistsByKeycloakSubjectAsync(string keycloakSubject, Guid? excludeId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Thêm Hồ sơ người nhận EndUser.

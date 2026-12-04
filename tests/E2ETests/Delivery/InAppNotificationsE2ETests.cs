@@ -7,6 +7,8 @@ using System.Text;
 using Delivery.Domain.InAppNotifications;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Domain;
+using IdentityAccess.Domain.EndUserProfiles;
+using IdentityAccess.Infrastructure.Persistence;
 using IntegrationMessaging.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
@@ -26,6 +28,11 @@ public sealed class InAppNotificationsE2ETests : IAsyncLifetime
     private const string Issuer = "e2e-issuer";
     private const string Audience = "e2e-audience";
     private const string SigningKey = "e2e-test-signing-key-min-32-chars-000001";
+
+    private const string SubjectUser1 = "kc-sub-user-1";
+    private const string ExternalUser1 = "ext-user-1";
+    private const string SubjectUser2 = "kc-sub-user-2";
+    private const string ExternalUser2 = "ext-user-2";
 
     private readonly PostgreSqlContainer _postgreSqlContainer = new PostgreSqlBuilder()
         .WithImage("postgres:16")
@@ -70,6 +77,7 @@ public sealed class InAppNotificationsE2ETests : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<NotificationDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<IntegrationMessagingDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<DeliveryDbContext>().Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>().Database.MigrateAsync();
         }
 
         _client = _factory.CreateClient();
@@ -85,10 +93,12 @@ public sealed class InAppNotificationsE2ETests : IAsyncLifetime
     [Fact]
     public async Task GetInAppNotifications_AndUnreadCount_ReturnsOwnData()
     {
-        var ownId = await SeedAsync("user-1", Guid.NewGuid(), "Mine", "Content");
-        await SeedAsync("user-2", Guid.NewGuid(), "Other", "Content");
+        await SeedProfileAsync(ExternalUser1, SubjectUser1);
+        await SeedProfileAsync(ExternalUser2, SubjectUser2);
+        var ownId = await SeedAsync(ExternalUser1, Guid.NewGuid(), "Mine", "Content");
+        await SeedAsync(ExternalUser2, Guid.NewGuid(), "Other", "Content");
 
-        using var listRequest = CreateAuthorizedGetRequest("/api/in-app-notifications?page=1&pageSize=10", "user-1");
+        using var listRequest = CreateAuthorizedGetRequest("/api/in-app-notifications?page=1&pageSize=10", SubjectUser1);
         var listResponse = await _client.SendAsync(listRequest);
 
         Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
@@ -97,7 +107,7 @@ public sealed class InAppNotificationsE2ETests : IAsyncLifetime
         Assert.Single(listPayload!.Items);
         Assert.Equal(ownId, listPayload.Items[0].Id);
 
-        using var countRequest = CreateAuthorizedGetRequest("/api/in-app-notifications/unread-count", "user-1");
+        using var countRequest = CreateAuthorizedGetRequest("/api/in-app-notifications/unread-count", SubjectUser1);
         var countResponse = await _client.SendAsync(countRequest);
         Assert.Equal(HttpStatusCode.OK, countResponse.StatusCode);
         var countPayload = await countResponse.Content.ReadFromJsonAsync<UnreadCountResponsePayload>();
@@ -108,15 +118,26 @@ public sealed class InAppNotificationsE2ETests : IAsyncLifetime
     [Fact]
     public async Task MarkAsRead_WhenOwned_UpdatesReadStatus()
     {
-        var id = await SeedAsync("user-1", Guid.NewGuid(), "Mine", "Content");
+        await SeedProfileAsync(ExternalUser1, SubjectUser1);
+        var id = await SeedAsync(ExternalUser1, Guid.NewGuid(), "Mine", "Content");
 
-        using var markRequest = CreateAuthorizedRequest(HttpMethod.Put, $"/api/in-app-notifications/{id}/read", "user-1");
+        using var markRequest = CreateAuthorizedRequest(HttpMethod.Put, $"/api/in-app-notifications/{id}/read", SubjectUser1);
         var markResponse = await _client.SendAsync(markRequest);
 
         Assert.Equal(HttpStatusCode.OK, markResponse.StatusCode);
         var marked = await markResponse.Content.ReadFromJsonAsync<InAppNotificationResponsePayload>();
         Assert.NotNull(marked);
         Assert.Equal("Read", marked!.ReadStatus);
+    }
+
+    private async Task SeedProfileAsync(string externalUserId, string keycloakSubject)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>();
+        var profile = EndUserProfile.Create(Guid.NewGuid(), externalUserId, $"Display {externalUserId}", null, null);
+        profile.LinkKeycloakSubject(keycloakSubject);
+        dbContext.EndUserProfiles.Add(profile);
+        await dbContext.SaveChangesAsync();
     }
 
     private async Task<Guid> SeedAsync(string recipientUserId, Guid notificationId, string title, string content)

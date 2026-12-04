@@ -48,6 +48,61 @@ public sealed class EndUserProfileUseCaseTests
     }
 
     /// <summary>
+    /// Kiểm tra tạo hồ sơ kèm liên kết Định danh chủ thể Keycloak gán giá trị sub (FR-25).
+    /// </summary>
+    [Fact]
+    public async Task Create_WithKeycloakSubject_LinksSubject()
+    {
+        var repository = new FakeEndUserProfileRepository();
+        var useCase = new CreateEndUserProfileUseCase(repository);
+
+        var result = await useCase.HandleAsync(
+            new CreateEndUserProfileAppRequest("ext-1", "User 1", null, null, "kc-sub-1"),
+            CancellationToken.None);
+
+        Assert.Equal(AppStatus.Created, result.Status);
+        Assert.Equal("kc-sub-1", result.Value!.KeycloakSubject);
+        Assert.Equal("kc-sub-1", repository.Items.Single().KeycloakSubject);
+    }
+
+    /// <summary>
+    /// Kiểm tra tạo hồ sơ trùng Định danh chủ thể Keycloak trả về Conflict.
+    /// </summary>
+    [Fact]
+    public async Task Create_WithDuplicateKeycloakSubject_ReturnsConflict()
+    {
+        var existing = EndUserProfile.Create(Guid.NewGuid(), "ext-1", "User 1", null, null);
+        existing.LinkKeycloakSubject("kc-sub-1");
+        var repository = new FakeEndUserProfileRepository(existing);
+        var useCase = new CreateEndUserProfileUseCase(repository);
+
+        var result = await useCase.HandleAsync(
+            new CreateEndUserProfileAppRequest("ext-2", "User 2", null, null, "kc-sub-1"),
+            CancellationToken.None);
+
+        Assert.Equal(AppStatus.Conflict, result.Status);
+    }
+
+    /// <summary>
+    /// Kiểm tra cập nhật hồ sơ liên kết Định danh chủ thể Keycloak.
+    /// </summary>
+    [Fact]
+    public async Task Update_WithKeycloakSubject_LinksSubject()
+    {
+        var profile = EndUserProfile.Create(Guid.NewGuid(), "ext-1", "User 1", null, null);
+        var repository = new FakeEndUserProfileRepository(profile);
+        var useCase = new UpdateEndUserProfileUseCase(repository);
+
+        var result = await useCase.HandleAsync(
+            profile.Id,
+            new UpdateEndUserProfileAppRequest("User 1", null, null, "kc-sub-9"),
+            CancellationToken.None);
+
+        Assert.Equal(AppStatus.Ok, result.Status);
+        Assert.Equal("kc-sub-9", result.Value!.KeycloakSubject);
+    }
+
+    /// <summary>
     /// Kiểm tra tra cứu theo định danh nguồn không tồn tại trả về NotFound.
     /// </summary>
     [Fact]
@@ -105,6 +160,10 @@ public sealed class EndUserProfileUseCaseTests
             Task.FromResult(Items.FirstOrDefault(x => x.ExternalUserId == externalUserId));
 
         /// <inheritdoc />
+        public Task<EndUserProfile?> GetByKeycloakSubjectAsync(string keycloakSubject, CancellationToken cancellationToken) =>
+            Task.FromResult(Items.FirstOrDefault(x => x.KeycloakSubject == keycloakSubject.Trim()));
+
+        /// <inheritdoc />
         public Task<(IReadOnlyList<EndUserProfile> Items, int TotalCount)> GetPagedAsync(
             EndUserProfileStatus? status,
             string? externalUserId,
@@ -130,6 +189,10 @@ public sealed class EndUserProfileUseCaseTests
         /// <inheritdoc />
         public Task<bool> ExistsByExternalUserIdAsync(string externalUserId, Guid? excludeId, CancellationToken cancellationToken) =>
             Task.FromResult(Items.Any(x => x.ExternalUserId == externalUserId && (!excludeId.HasValue || x.Id != excludeId.Value)));
+
+        /// <inheritdoc />
+        public Task<bool> ExistsByKeycloakSubjectAsync(string keycloakSubject, Guid? excludeId, CancellationToken cancellationToken) =>
+            Task.FromResult(Items.Any(x => x.KeycloakSubject == keycloakSubject.Trim() && (!excludeId.HasValue || x.Id != excludeId.Value)));
 
         /// <inheritdoc />
         public Task AddAsync(EndUserProfile profile, CancellationToken cancellationToken)

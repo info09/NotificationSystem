@@ -199,7 +199,7 @@ flowchart LR
 2. **`IntegrationClient` (client credentials):** `IntegrationClient` dùng `Service Account` (client id/secret của Keycloak) lấy access token qua OAuth2 client credentials, rồi gọi API.
 3. **Validate token tại API:** middleware validate chữ ký RS256 bằng khóa công khai từ `JWKS`, kiểm tra issuer/audience/expiry; trích roles/claims.
 4. **Ánh xạ `RBAC`:** realm/client roles của Keycloak → vai trò nghiệp vụ → policy/authorization hiện có theo endpoint/hành động.
-5. **`EndUser`:** xác thực qua `Keycloak` để truy xuất `InAppNotification` của mình (API pull/polling, FR-12); `EndUserProfile` (DEC-005) liên kết theo subject (`sub`) Keycloak.
+5. **`EndUser`:** xác thực qua `Keycloak` để truy xuất `InAppNotification` của mình (API pull/polling, FR-12). Token mang `sub`; API phân giải `sub` → `EndUserProfile.KeycloakSubject` → `ExternalUserId` để lọc in-app (DEC-018, FR-25). `EndUserProfile` (DEC-005) giữ nguyên là dữ liệu nghiệp vụ, liên kết theo subject (`sub`); hồ sơ bị khóa → từ chối truy xuất.
 
 ### 8.4 Thành phần ngừng dùng (sau khi chuyển)
 - Phát `JWT` nội bộ (HS256) tại `IdentityAccess` (DEC-006 → Superseded).
@@ -211,7 +211,7 @@ flowchart LR
 ### 8.5 Phạm vi di trú định danh/dữ liệu (đã chốt cho Phase 14)
 - **Người dùng đăng nhập (`SystemAdministrator`/`BusinessOperator`):** tạo lại trong `Keycloak` (users + role mapping). **Không** di trú hash mật khẩu nội bộ sang Keycloak (khác cơ chế hash); người dùng đặt lại mật khẩu lần đầu qua Keycloak. `UserAccount` nội bộ cho các vai trò đăng nhập ngừng là nguồn xác thực; có thể giữ bản ghi tham chiếu (map theo `sub`/username) nếu nghiệp vụ cần, hoặc loại bỏ — **chốt: chỉ giữ map tối thiểu để truy vết audit, không giữ credential**.
 - **`IntegrationClient`:** tạo client (confidential + `Service Account`) trong `Keycloak`; cấp lại client secret qua Keycloak. `IntegrationClientCredential` nội bộ **ngừng dùng**, dữ liệu secret nội bộ bị loại (đang là hash, không phục hồi được — buộc cấp mới). Thông báo cho các bên tích hợp để đổi sang lấy token từ Keycloak.
-- **`EndUser` / `EndUserProfile`:** **giữ nguyên dữ liệu** (DEC-005). Bổ sung liên kết giữa `EndUserProfile` (khóa định danh hệ thống nguồn) và subject (`sub`) của Keycloak; quy ước đồng bộ/khớp định danh chốt khi thiết kế chi tiết ST-P14-07.
+- **`EndUser` / `EndUserProfile`:** **giữ nguyên dữ liệu** (DEC-005). Bổ sung liên kết giữa `EndUserProfile` (khóa định danh hệ thống nguồn `ExternalUserId`) và subject (`sub`) của Keycloak. **Quy ước đã chốt (ST-P14-07, DEC-018):** thêm trường `KeycloakSubject` (= claim `sub`, nullable/unique) trên `EndUserProfile`, thiết lập qua đường quản trị `EndUserProfile`; khi `EndUser` pull `InAppNotification`, API phân giải `sub` của token → `EndUserProfile(KeycloakSubject)` → `ExternalUserId` rồi lọc in-app theo `ExternalUserId` (in-app vẫn lưu theo định danh nguồn). Hồ sơ `Locked` → từ chối (403); `sub` chưa liên kết → 403.
 - **`PasswordResetToken`:** dừng phát sinh mới; dữ liệu cũ (token hash, có hạn) để hết hạn tự nhiên hoặc dọn theo chính sách; không di trú.
 - **`AuditLog`:** giữ nguyên; actor tham chiếu theo định danh Keycloak (`sub`/username) từ token sau khi chuyển.
 - **Thứ tự triển khai an toàn:** dựng Keycloak + validate token song song → chuyển `AdminUI`/`IntegrationClient`/`EndUser` sang Keycloak → gỡ cơ chế nội bộ (ST-P14-08) sau khi xác minh 3 tầng test pass.

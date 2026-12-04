@@ -36,6 +36,20 @@ public sealed class EndUserProfileRepository : IEndUserProfileRepository
     }
 
     /// <inheritdoc />
+    public async Task<EndUserProfile?> GetByKeycloakSubjectAsync(string keycloakSubject, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(keycloakSubject))
+        {
+            return null;
+        }
+
+        var normalized = keycloakSubject.Trim();
+        return await _dbContext.EndUserProfiles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.KeycloakSubject == normalized, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<(IReadOnlyList<EndUserProfile> Items, int TotalCount)> GetPagedAsync(
         EndUserProfileStatus? status,
         string? externalUserId,
@@ -72,6 +86,19 @@ public sealed class EndUserProfileRepository : IEndUserProfileRepository
     {
         var normalized = externalUserId.Trim();
         var query = _dbContext.EndUserProfiles.AsNoTracking().Where(x => x.ExternalUserId == normalized);
+        if (excludeId.HasValue)
+        {
+            query = query.Where(x => x.Id != excludeId.Value);
+        }
+
+        return query.AnyAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<bool> ExistsByKeycloakSubjectAsync(string keycloakSubject, Guid? excludeId, CancellationToken cancellationToken)
+    {
+        var normalized = keycloakSubject.Trim();
+        var query = _dbContext.EndUserProfiles.AsNoTracking().Where(x => x.KeycloakSubject == normalized);
         if (excludeId.HasValue)
         {
             query = query.Where(x => x.Id != excludeId.Value);

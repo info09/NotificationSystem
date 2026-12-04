@@ -22,6 +22,7 @@ public sealed class EndUserProfile : Entity
         string displayName,
         string? email,
         string? phoneNumber,
+        string? keycloakSubject,
         EndUserProfileStatus status,
         DateTime createdAtUtc,
         DateTime updatedAtUtc)
@@ -31,6 +32,7 @@ public sealed class EndUserProfile : Entity
         DisplayName = displayName;
         Email = email;
         PhoneNumber = phoneNumber;
+        KeycloakSubject = keycloakSubject;
         Status = status;
         CreatedAtUtc = createdAtUtc;
         UpdatedAtUtc = updatedAtUtc;
@@ -40,6 +42,11 @@ public sealed class EndUserProfile : Entity
     /// Định danh người dùng từ hệ thống nguồn.
     /// </summary>
     public string ExternalUserId { get; private set; }
+
+    /// <summary>
+    /// Định danh chủ thể Keycloak (claim <c>sub</c>) liên kết hồ sơ với danh tính Keycloak của EndUser.
+    /// </summary>
+    public string? KeycloakSubject { get; private set; }
 
     /// <summary>
     /// Tên hiển thị.
@@ -106,9 +113,26 @@ public sealed class EndUserProfile : Entity
             displayName.Trim(),
             NormalizeOptional(email),
             NormalizeOptional(phoneNumber),
+            null,
             EndUserProfileStatus.Active,
             now,
             now);
+    }
+
+    /// <summary>
+    /// Liên kết Hồ sơ người nhận EndUser với Định danh chủ thể Keycloak (claim <c>sub</c>).
+    /// </summary>
+    /// <param name="keycloakSubject">Định danh chủ thể Keycloak.</param>
+    /// <param name="updatedAtUtc">Thời điểm cập nhật.</param>
+    public void LinkKeycloakSubject(string keycloakSubject, DateTime? updatedAtUtc = null)
+    {
+        if (string.IsNullOrWhiteSpace(keycloakSubject))
+        {
+            throw new ArgumentException("KeycloakSubject is required.", nameof(keycloakSubject));
+        }
+
+        KeycloakSubject = keycloakSubject.Trim();
+        UpdatedAtUtc = updatedAtUtc ?? DateTime.UtcNow;
     }
 
     /// <summary>

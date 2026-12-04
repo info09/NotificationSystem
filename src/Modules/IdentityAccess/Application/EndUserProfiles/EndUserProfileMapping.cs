@@ -19,6 +19,7 @@ internal static class EndUserProfileMapping
             profile.DisplayName,
             profile.Email,
             profile.PhoneNumber,
+            profile.KeycloakSubject,
             profile.Status.ToString(),
             profile.CreatedAtUtc,
             profile.UpdatedAtUtc);

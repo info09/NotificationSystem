@@ -75,7 +75,7 @@ internal static class EndUserProfileEndpoints
     {
         var appRequest = request is null
             ? null
-            : new CreateEndUserProfileAppRequest(request.ExternalUserId, request.DisplayName, request.Email, request.PhoneNumber);
+            : new CreateEndUserProfileAppRequest(request.ExternalUserId, request.DisplayName, request.Email, request.PhoneNumber, request.KeycloakSubject);
         var result = await useCase.HandleAsync(appRequest, cancellationToken);
         return ToHttpResult(result, value => $"/api/admin/end-user-profiles/{value.Id}");
     }
@@ -88,7 +88,7 @@ internal static class EndUserProfileEndpoints
     {
         var appRequest = request is null
             ? null
-            : new UpdateEndUserProfileAppRequest(request.DisplayName, request.Email, request.PhoneNumber);
+            : new UpdateEndUserProfileAppRequest(request.DisplayName, request.Email, request.PhoneNumber, request.KeycloakSubject);
         var result = await useCase.HandleAsync(id, appRequest, cancellationToken);
         return ToHttpResult(result);
     }

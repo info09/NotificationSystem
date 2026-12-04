@@ -1,5 +1,6 @@
 using Delivery.Application.Abstractions;
 using Delivery.Application.DeliveryLogs.GetNotificationDeliveryHistory;
+using Delivery.Application.InAppNotifications.Access;
 using Delivery.Application.InAppNotifications.CreateInAppNotification;
 using Delivery.Application.InAppNotifications.GetInAppNotificationById;
 using Delivery.Application.InAppNotifications.GetInAppNotifications;
@@ -46,6 +47,7 @@ public static class DeliveryPersistenceServiceCollectionExtensions
         services.AddScoped<IInAppNotificationRepository, InAppNotificationRepository>();
         services.AddScoped<IDeliveryLogRecorder, DeliveryLogRecorder>();
         services.AddScoped<IDeliveryHistoryRepository, DeliveryHistoryRepository>();
+        services.AddScoped<InAppRecipientResolver>();
         services.AddScoped<GetInAppNotificationsUseCase>();
         services.AddScoped<GetInAppNotificationByIdUseCase>();
         services.AddScoped<GetUnreadInAppNotificationCountUseCase>();

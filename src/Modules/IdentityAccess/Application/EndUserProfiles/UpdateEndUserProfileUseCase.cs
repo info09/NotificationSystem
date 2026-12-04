@@ -63,7 +63,20 @@ public sealed class UpdateEndUserProfileUseCase
             return AppResult<EndUserProfileDto>.NotFound();
         }
 
+        var keycloakSubject = request.KeycloakSubject?.Trim();
+        if (!string.IsNullOrWhiteSpace(keycloakSubject)
+            && !string.Equals(keycloakSubject, profile.KeycloakSubject, StringComparison.Ordinal)
+            && await _endUserProfileRepository.ExistsByKeycloakSubjectAsync(keycloakSubject, id, cancellationToken))
+        {
+            return AppResult<EndUserProfileDto>.Conflict();
+        }
+
         profile.Update(displayName!, request.Email, request.PhoneNumber);
+        if (!string.IsNullOrWhiteSpace(keycloakSubject))
+        {
+            profile.LinkKeycloakSubject(keycloakSubject);
+        }
+
         await _endUserProfileRepository.SaveChangesAsync(cancellationToken);
 
         return AppResult<EndUserProfileDto>.Ok(EndUserProfileMapping.ToDto(profile));

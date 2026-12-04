@@ -7,6 +7,8 @@ using System.Text;
 using Delivery.Domain.InAppNotifications;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Domain;
+using IdentityAccess.Domain.EndUserProfiles;
+using IdentityAccess.Infrastructure.Persistence;
 using IntegrationMessaging.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
@@ -25,6 +27,13 @@ public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
     private const string Issuer = "test-issuer";
     private const string Audience = "test-audience";
     private const string SigningKey = "integration-test-signing-key-min-32-chars-0001";
+
+    // FR-25: EndUser xác thực qua Keycloak; token mang Định danh chủ thể Keycloak (sub).
+    // Hồ sơ EndUserProfile liên kết sub → ExternalUserId; InAppNotification lưu theo ExternalUserId.
+    private const string SubjectUser1 = "kc-sub-user-1";
+    private const string ExternalUser1 = "ext-user-1";
+    private const string SubjectUser2 = "kc-sub-user-2";
+    private const string ExternalUser2 = "ext-user-2";
 
     private readonly PostgreSqlContainer _postgreSqlContainer = TestcontainersConfiguration.CreatePostgreSqlBuilder().Build();
     private WebApplicationFactory<Program> _factory = null!;
@@ -48,6 +57,7 @@ public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<NotificationDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<IntegrationMessagingDbContext>().Database.MigrateAsync();
             await scope.ServiceProvider.GetRequiredService<DeliveryDbContext>().Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>().Database.MigrateAsync();
         }
 
         _client = _factory.CreateClient();
@@ -74,10 +84,12 @@ public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetInAppNotifications_ReturnsOnlyCurrentUserItems()
     {
-        var own = await SeedAsync("user-1", Guid.NewGuid(), "Mine", "Content");
-        await SeedAsync("user-2", Guid.NewGuid(), "Other", "Content");
+        await SeedProfileAsync(ExternalUser1, SubjectUser1);
+        await SeedProfileAsync(ExternalUser2, SubjectUser2);
+        var own = await SeedInAppAsync(ExternalUser1, Guid.NewGuid(), "Mine", "Content");
+        await SeedInAppAsync(ExternalUser2, Guid.NewGuid(), "Other", "Content");
 
-        using var request = CreateAuthorizedGetRequest("/api/in-app-notifications?page=1&pageSize=10", "user-1");
+        using var request = CreateAuthorizedGetRequest("/api/in-app-notifications?page=1&pageSize=10", SubjectUser1);
         var response = await _client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -91,11 +103,13 @@ public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetUnreadCount_ReturnsCurrentUserUnreadCount()
     {
-        await SeedAsync("user-1", Guid.NewGuid(), "A", "A");
-        await SeedAsync("user-1", Guid.NewGuid(), "B", "B");
-        await SeedAsync("user-2", Guid.NewGuid(), "C", "C");
+        await SeedProfileAsync(ExternalUser1, SubjectUser1);
+        await SeedProfileAsync(ExternalUser2, SubjectUser2);
+        await SeedInAppAsync(ExternalUser1, Guid.NewGuid(), "A", "A");
+        await SeedInAppAsync(ExternalUser1, Guid.NewGuid(), "B", "B");
+        await SeedInAppAsync(ExternalUser2, Guid.NewGuid(), "C", "C");
 
-        using var request = CreateAuthorizedGetRequest("/api/in-app-notifications/unread-count", "user-1");
+        using var request = CreateAuthorizedGetRequest("/api/in-app-notifications/unread-count", SubjectUser1);
         var response = await _client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -107,9 +121,11 @@ public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetById_WhenBelongsToOtherUser_ReturnsNotFound()
     {
-        var id = await SeedAsync("user-1", Guid.NewGuid(), "Mine", "Content");
+        await SeedProfileAsync(ExternalUser1, SubjectUser1);
+        await SeedProfileAsync(ExternalUser2, SubjectUser2);
+        var id = await SeedInAppAsync(ExternalUser1, Guid.NewGuid(), "Mine", "Content");
 
-        using var request = CreateAuthorizedGetRequest($"/api/in-app-notifications/{id}", "user-2");
+        using var request = CreateAuthorizedGetRequest($"/api/in-app-notifications/{id}", SubjectUser2);
         var response = await _client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -118,9 +134,10 @@ public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task MarkAsRead_WhenOwned_UpdatesReadStatusAndUnreadCount()
     {
-        var id = await SeedAsync("user-1", Guid.NewGuid(), "Mine", "Content");
+        await SeedProfileAsync(ExternalUser1, SubjectUser1);
+        var id = await SeedInAppAsync(ExternalUser1, Guid.NewGuid(), "Mine", "Content");
 
-        using var markRequest = CreateAuthorizedRequest(HttpMethod.Put, $"/api/in-app-notifications/{id}/read", "user-1");
+        using var markRequest = CreateAuthorizedRequest(HttpMethod.Put, $"/api/in-app-notifications/{id}/read", SubjectUser1);
         var markResponse = await _client.SendAsync(markRequest);
 
         Assert.Equal(HttpStatusCode.OK, markResponse.StatusCode);
@@ -129,14 +146,52 @@ public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
         Assert.Equal("Read", marked!.ReadStatus);
         Assert.NotNull(marked.ReadAtUtc);
 
-        using var countRequest = CreateAuthorizedGetRequest("/api/in-app-notifications/unread-count", "user-1");
+        using var countRequest = CreateAuthorizedGetRequest("/api/in-app-notifications/unread-count", SubjectUser1);
         var countResponse = await _client.SendAsync(countRequest);
         var countPayload = await countResponse.Content.ReadFromJsonAsync<UnreadCountResponsePayload>();
         Assert.NotNull(countPayload);
         Assert.Equal(0, countPayload!.UnreadCount);
     }
 
-    private async Task<Guid> SeedAsync(string recipientUserId, Guid notificationId, string title, string content)
+    [Fact]
+    public async Task GetInAppNotifications_WhenSubjectNotLinked_ReturnsForbidden()
+    {
+        await SeedInAppAsync(ExternalUser1, Guid.NewGuid(), "Mine", "Content");
+
+        using var request = CreateAuthorizedGetRequest("/api/in-app-notifications", "kc-sub-unlinked");
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetInAppNotifications_WhenProfileLocked_ReturnsForbidden()
+    {
+        await SeedProfileAsync(ExternalUser1, SubjectUser1, locked: true);
+        await SeedInAppAsync(ExternalUser1, Guid.NewGuid(), "Mine", "Content");
+
+        using var request = CreateAuthorizedGetRequest("/api/in-app-notifications", SubjectUser1);
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    private async Task SeedProfileAsync(string externalUserId, string keycloakSubject, bool locked = false)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>();
+        var profile = EndUserProfile.Create(Guid.NewGuid(), externalUserId, $"Display {externalUserId}", null, null);
+        profile.LinkKeycloakSubject(keycloakSubject);
+        if (locked)
+        {
+            profile.Lock();
+        }
+
+        dbContext.EndUserProfiles.Add(profile);
+        await dbContext.SaveChangesAsync();
+    }
+
+    private async Task<Guid> SeedInAppAsync(string recipientUserId, Guid notificationId, string title, string content)
     {
         using var scope = _factory.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<DeliveryDbContext>();

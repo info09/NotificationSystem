@@ -60,12 +60,24 @@ public sealed class CreateEndUserProfileUseCase
             return AppResult<EndUserProfileDto>.Conflict();
         }
 
+        var keycloakSubject = request.KeycloakSubject?.Trim();
+        if (!string.IsNullOrWhiteSpace(keycloakSubject)
+            && await _endUserProfileRepository.ExistsByKeycloakSubjectAsync(keycloakSubject, null, cancellationToken))
+        {
+            return AppResult<EndUserProfileDto>.Conflict();
+        }
+
         var profile = EndUserProfile.Create(
             Guid.NewGuid(),
             externalUserId!,
             displayName!,
             request.Email,
             request.PhoneNumber);
+
+        if (!string.IsNullOrWhiteSpace(keycloakSubject))
+        {
+            profile.LinkKeycloakSubject(keycloakSubject);
+        }
 
         await _endUserProfileRepository.AddAsync(profile, cancellationToken);
         await _endUserProfileRepository.SaveChangesAsync(cancellationToken);

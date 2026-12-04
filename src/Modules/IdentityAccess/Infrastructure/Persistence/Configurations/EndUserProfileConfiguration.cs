@@ -21,6 +21,7 @@ public sealed class EndUserProfileConfiguration : IEntityTypeConfiguration<EndUs
 
         builder.Property(x => x.Id).HasColumnName("Id").ValueGeneratedNever();
         builder.Property(x => x.ExternalUserId).HasColumnName("ExternalUserId").HasMaxLength(128).IsRequired();
+        builder.Property(x => x.KeycloakSubject).HasColumnName("KeycloakSubject").HasMaxLength(256);
         builder.Property(x => x.DisplayName).HasColumnName("DisplayName").HasMaxLength(256).IsRequired();
         builder.Property(x => x.Email).HasColumnName("Email").HasMaxLength(256);
         builder.Property(x => x.PhoneNumber).HasColumnName("PhoneNumber").HasMaxLength(64);
@@ -29,5 +30,8 @@ public sealed class EndUserProfileConfiguration : IEntityTypeConfiguration<EndUs
         builder.Property(x => x.UpdatedAtUtc).HasColumnName("UpdatedAtUtc").IsRequired();
 
         builder.HasIndex(x => x.ExternalUserId).IsUnique();
+        builder.HasIndex(x => x.KeycloakSubject)
+            .IsUnique()
+            .HasFilter("\"KeycloakSubject\" IS NOT NULL");
     }
 }

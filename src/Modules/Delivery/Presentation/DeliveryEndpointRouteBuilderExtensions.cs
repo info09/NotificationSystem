@@ -3,6 +3,7 @@ using BuildingBlocks.SharedKernel.Constants;
 using Delivery.Application.DeliveryLogs;
 using Delivery.Application.DeliveryLogs.GetNotificationDeliveryHistory;
 using Delivery.Application.InAppNotifications;
+using Delivery.Application.InAppNotifications.Access;
 using Delivery.Application.InAppNotifications.GetInAppNotificationById;
 using Delivery.Application.InAppNotifications.GetInAppNotifications;
 using Delivery.Application.InAppNotifications.GetUnreadInAppNotificationCount;
@@ -78,13 +79,20 @@ public static class DeliveryEndpointRouteBuilderExtensions
     /// <returns>Kết quả HTTP của truy vấn danh sách.</returns>
     private static async Task<IResult> HandleGetInAppNotificationsAsync(
         ClaimsPrincipal user,
+        InAppRecipientResolver recipientResolver,
         GetInAppNotificationsUseCase useCase,
         CancellationToken cancellationToken,
         bool unreadOnly = false,
         int page = DefaultPage,
         int pageSize = DefaultPageSize)
     {
-        var query = new GetInAppNotificationsQuery(GetRecipientUserId(user), unreadOnly, page, pageSize);
+        var access = await recipientResolver.ResolveExternalUserIdAsync(GetKeycloakSubject(user), cancellationToken);
+        if (access.Status != AppStatus.Ok)
+        {
+            return ToHttpResult(access);
+        }
+
+        var query = new GetInAppNotificationsQuery(access.Value, unreadOnly, page, pageSize);
         var result = await useCase.HandleAsync(query, cancellationToken);
         return ToHttpResult(result);
     }
@@ -100,10 +108,17 @@ public static class DeliveryEndpointRouteBuilderExtensions
     private static async Task<IResult> HandleGetInAppNotificationByIdAsync(
         Guid id,
         ClaimsPrincipal user,
+        InAppRecipientResolver recipientResolver,
         GetInAppNotificationByIdUseCase useCase,
         CancellationToken cancellationToken)
     {
-        var query = new GetInAppNotificationByIdQuery(id, GetRecipientUserId(user));
+        var access = await recipientResolver.ResolveExternalUserIdAsync(GetKeycloakSubject(user), cancellationToken);
+        if (access.Status != AppStatus.Ok)
+        {
+            return ToHttpResult(access);
+        }
+
+        var query = new GetInAppNotificationByIdQuery(id, access.Value);
         var result = await useCase.HandleAsync(query, cancellationToken);
         return ToHttpResult(result);
     }
@@ -117,10 +132,17 @@ public static class DeliveryEndpointRouteBuilderExtensions
     /// <returns>Kết quả HTTP của truy vấn số lượng chưa đọc.</returns>
     private static async Task<IResult> HandleGetUnreadCountAsync(
         ClaimsPrincipal user,
+        InAppRecipientResolver recipientResolver,
         GetUnreadInAppNotificationCountUseCase useCase,
         CancellationToken cancellationToken)
     {
-        var query = new GetUnreadInAppNotificationCountQuery(GetRecipientUserId(user));
+        var access = await recipientResolver.ResolveExternalUserIdAsync(GetKeycloakSubject(user), cancellationToken);
+        if (access.Status != AppStatus.Ok)
+        {
+            return ToHttpResult(access);
+        }
+
+        var query = new GetUnreadInAppNotificationCountQuery(access.Value);
         var result = await useCase.HandleAsync(query, cancellationToken);
         return ToHttpResult(result);
     }
@@ -136,10 +158,17 @@ public static class DeliveryEndpointRouteBuilderExtensions
     private static async Task<IResult> HandleMarkInAppNotificationAsReadAsync(
         Guid id,
         ClaimsPrincipal user,
+        InAppRecipientResolver recipientResolver,
         MarkInAppNotificationAsReadUseCase useCase,
         CancellationToken cancellationToken)
     {
-        var command = new MarkInAppNotificationAsReadCommand(id, GetRecipientUserId(user));
+        var access = await recipientResolver.ResolveExternalUserIdAsync(GetKeycloakSubject(user), cancellationToken);
+        if (access.Status != AppStatus.Ok)
+        {
+            return ToHttpResult(access);
+        }
+
+        var command = new MarkInAppNotificationAsReadCommand(id, access.Value);
         var result = await useCase.HandleAsync(command, cancellationToken);
         return ToHttpResult(result);
     }
@@ -170,11 +199,11 @@ public static class DeliveryEndpointRouteBuilderExtensions
     }
 
     /// <summary>
-    /// Lấy mã định danh Người dùng cuối từ claims.
+    /// Lấy Định danh chủ thể Keycloak (claim <c>sub</c>) của EndUser hiện tại từ claims.
     /// </summary>
     /// <param name="user">Thông tin người dùng hiện tại.</param>
-    /// <returns>Mã định danh Người dùng cuối nếu có; ngược lại null.</returns>
-    private static string? GetRecipientUserId(ClaimsPrincipal user)
+    /// <returns>Định danh chủ thể Keycloak nếu có; ngược lại null.</returns>
+    private static string? GetKeycloakSubject(ClaimsPrincipal user)
     {
         return user.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? user.FindFirstValue("sub");

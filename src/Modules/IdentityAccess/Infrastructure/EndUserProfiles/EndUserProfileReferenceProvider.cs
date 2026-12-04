@@ -28,6 +28,28 @@ public sealed class EndUserProfileReferenceProvider : IEndUserProfileReferencePr
         }
 
         var profile = await _endUserProfileRepository.GetByExternalUserIdAsync(externalUserId.Trim(), cancellationToken);
+        return ToReference(profile);
+    }
+
+    /// <inheritdoc />
+    public async Task<EndUserProfileReference?> GetByKeycloakSubjectAsync(string keycloakSubject, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(keycloakSubject))
+        {
+            return null;
+        }
+
+        var profile = await _endUserProfileRepository.GetByKeycloakSubjectAsync(keycloakSubject.Trim(), cancellationToken);
+        return ToReference(profile);
+    }
+
+    /// <summary>
+    /// Ánh xạ thực thể Hồ sơ người nhận EndUser sang thông tin tham chiếu nghiệp vụ.
+    /// </summary>
+    /// <param name="profile">Thực thể hồ sơ hoặc <c>null</c>.</param>
+    /// <returns>Thông tin tham chiếu hoặc <c>null</c>.</returns>
+    private static EndUserProfileReference? ToReference(Domain.EndUserProfiles.EndUserProfile? profile)
+    {
         if (profile is null)
         {
             return null;
