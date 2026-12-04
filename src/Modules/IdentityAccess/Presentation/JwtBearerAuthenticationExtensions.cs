@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
 using System.Text;
 
 namespace IdentityAccess.Presentation;
@@ -77,7 +78,21 @@ public static class JwtBearerAuthenticationExtensions
             ClockSkew = TimeSpan.FromMinutes(1)
         };
 
-        options.Events = BuildJwtBearerEvents();
+        var events = BuildJwtBearerEvents();
+
+        // Ánh xạ realm/client roles của Keycloak → vai trò nghiệp vụ (ClaimTypes.Role) để RBAC
+        // hiện có hoạt động không đổi (FR-24, DEC-013).
+        events.OnTokenValidated = static context =>
+        {
+            if (context.Principal?.Identity is ClaimsIdentity identity)
+            {
+                KeycloakRoleClaimsMapper.ApplyRoleClaims(identity);
+            }
+
+            return Task.CompletedTask;
+        };
+
+        options.Events = events;
     }
 
     /// <summary>
