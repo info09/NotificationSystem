@@ -44,9 +44,10 @@ describe('MainLayoutComponent', () => {
     expect(text).not.toContain('Hồ sơ người nhận EndUser');
   });
 
-  it('should logout and navigate to login', () => {
+  it('should logout via OIDC end-session (no local navigation)', () => {
     fixture.componentInstance.onLogout();
     expect(authServiceSpy.logout).toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+    // Đăng xuất end-session của Keycloak tự chuyển hướng; không điều hướng cục bộ.
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });

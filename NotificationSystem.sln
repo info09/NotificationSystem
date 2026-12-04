@@ -116,6 +116,11 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BuildingBlocks.SharedKernel
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Worker.Outbox", "src\Hosts\Worker.Outbox\Worker.Outbox.csproj", "{F93A7817-7963-415A-97DA-D066A307E592}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "keycloak", "keycloak", "{5A8FD0D3-F0FF-4477-9BDC-35884077BDA9}"
+	ProjectSection(SolutionItems) = preProject
+		docker\keycloak\import\notification-system-realm.json = docker\keycloak\import\notification-system-realm.json
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -298,6 +303,7 @@ Global
 		{E9E5FF87-34B2-6044-373E-B57D55879629} = {9E863F5F-655D-4D2D-B76C-BE08C3FBA2C1}
 		{1DC0696C-344C-39ED-9EB9-EDE96A0C59ED} = {9E863F5F-655D-4D2D-B76C-BE08C3FBA2C1}
 		{F93A7817-7963-415A-97DA-D066A307E592} = {3F29566A-94B5-C6D7-12E3-A4B5C6D7E8F9}
+		{5A8FD0D3-F0FF-4477-9BDC-35884077BDA9} = {8FDD0E8D-8624-49EE-803E-CE6F0E4C899C}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {78B6111C-885A-41C8-943D-58F48995F550}

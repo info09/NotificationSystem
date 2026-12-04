@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map, shareReplay } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 
@@ -193,7 +193,6 @@ interface NavItem {
 })
 export class MainLayoutComponent {
   readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
   private readonly breakpointObserver = inject(BreakpointObserver);
 
   readonly isHandset$ = this.breakpointObserver.observe('(max-width: 1023px)').pipe(
@@ -213,8 +212,8 @@ export class MainLayoutComponent {
   ];
 
   onLogout(): void {
+    // Đăng xuất end-session với Keycloak sẽ tự chuyển hướng về postLogoutRedirectUri.
     this.authService.logout();
-    void this.router.navigate(['/login']);
   }
 
   closeOnMobile(drawer: { close: () => void }): void {
