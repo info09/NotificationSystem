@@ -99,7 +99,10 @@ public sealed class RbacAuthorizationIntegrationTests
         {
             ["JWT_ISSUER"] = Issuer,
             ["JWT_AUDIENCE"] = Audience,
-            ["JWT_SIGNING_KEY"] = SigningKey
+            ["JWT_SIGNING_KEY"] = SigningKey,
+            // Buộc chế độ JWT nội bộ (HS256) cho test này, độc lập với mọi cấu hình Keycloak lẫn vào
+            // content root ở môi trường Development (ví dụ appsettings.Development.json của Api, DEC-015).
+            ["Keycloak:Authority"] = ""
         });
 
         builder.Services.AddIdentityAccessJwtBearerAuthentication(builder.Configuration);

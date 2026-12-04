@@ -29,6 +29,29 @@
   - `/opt/notification-system/.env.staging` hoặc `.env.production` (không commit, quyền truy cập hạn chế)
   - `/opt/notification-system/volumes/` hoặc Docker named volumes cho postgres/rabbitmq (backup định kỳ)
 
+### 2.1. Luồng `IntegrationClient` lấy `JwtBearer` qua OAuth2 client credentials (ST-P14-06, FR-22)
+
+Hệ thống ngoài (`IntegrationClient`) tự lấy access token **trực tiếp từ Keycloak** bằng OAuth2 client credentials của `Service Account` — API **không** phát/không proxy token (cơ chế cấp token nội bộ cũ bị Superseded, gỡ ở ST-P14-08).
+
+- **Token endpoint (Keycloak):** `{authority}/protocol/openid-connect/token`
+  - Dev: `http://localhost:8180/realms/notification-system/protocol/openid-connect/token`
+  - Staging/production: `{KEYCLOAK_AUTHORITY}/protocol/openid-connect/token` (TLS bắt buộc).
+- **Tham số request (`application/x-www-form-urlencoded`):**
+  - `grant_type=client_credentials`
+  - `client_id=integration-client`
+  - `client_secret=<secret>` — **không commit**; dev dùng giá trị giả trong realm JSON, staging/production cấp + rotate trong **Keycloak Admin Console** (hoặc realm-management API), lưu qua env/secret theo §3.
+- **Ví dụ (dev):**
+  ```bash
+  curl -s -X POST \
+    http://localhost:8180/realms/notification-system/protocol/openid-connect/token \
+    -d grant_type=client_credentials \
+    -d client_id=integration-client \
+    --data-urlencode client_secret="$INTEGRATION_CLIENT_SECRET"
+  ```
+- **Access token nhận được:** JWT RS256, `aud=notification-system-api` (audience mapper, ST-P14-03), mang vai trò nghiệp vụ `IntegrationClient` ở `realm_access.roles` (gán cho `Service Account` của client). Không có người dùng cuối (`sub` là service account, có `azp=integration-client`).
+- **Gọi API:** đặt header `Authorization: Bearer <access_token>` khi gọi các endpoint yêu cầu quyền `IntegrationClient` (ví dụ `POST /api/notifications`). API validate chữ ký qua JWKS của realm, đúng issuer/audience (ST-P14-03), rồi ánh xạ `realm_access.roles` → `RBAC` (DEC-013) để thỏa policy `RbacPolicies.IntegrationClient`.
+- **Vòng đời/rotate:** thời hạn token và chính sách client cấu hình trong Keycloak realm; rotate secret tại Keycloak (client cũ phải cập nhật secret mới). Hệ thống không lưu/không quản lý secret này ngoài cấu hình validate token.
+
 ## 3. Quản lý biến môi trường/secret
 
 - **Nguyên tắc:** **Không bao giờ commit** secret, token, password, connection string thật, JWT signing key vào repo (kể cả trong compose file). Chỉ commit file mẫu giá trị giả (`.env.example`, `appsettings.Example.json` nếu có).

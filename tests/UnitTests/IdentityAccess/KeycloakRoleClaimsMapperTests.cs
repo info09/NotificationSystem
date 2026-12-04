@@ -42,6 +42,19 @@ public sealed class KeycloakRoleClaimsMapperTests
     }
 
     [Fact]
+    public void ExtractBusinessRoles_FromServiceAccountRealmRole_MapsIntegrationClientOnly()
+    {
+        // Token client credentials (Service Account của integration-client) mang vai trò nghiệp vụ
+        // ở realm_access kèm các role mặc định của Keycloak (ST-P14-06, FR-22).
+        var principal = PrincipalWith(
+            new Claim(RealmAccess, """{"roles":["IntegrationClient","offline_access","uma_authorization"]}"""));
+
+        var roles = KeycloakRoleClaimsMapper.ExtractBusinessRoles(principal);
+
+        Assert.Equal(new[] { RbacRoles.IntegrationClient }, roles);
+    }
+
+    [Fact]
     public void ExtractBusinessRoles_IgnoresUnknownKeycloakDefaultRoles()
     {
         var principal = PrincipalWith(
