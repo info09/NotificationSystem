@@ -1,0 +1,11 @@
+# Loại khỏi build context Docker (dùng cho mọi Dockerfile, context = gốc repo).
+# Quan trọng: node_modules build sẵn trên máy host (Windows) KHÔNG được copy vào
+# image build linux của AdminUI — phải để `npm ci` tự cài trong image.
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/TestResults
+.git
+.vs
+.github

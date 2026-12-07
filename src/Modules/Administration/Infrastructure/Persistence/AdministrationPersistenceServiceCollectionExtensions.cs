@@ -41,7 +41,30 @@ public static class AdministrationPersistenceServiceCollectionExtensions
                 npgsqlOptions.MigrationsAssembly(typeof(AdministrationDbContext).Assembly.FullName)
                     .MigrationsHistoryTable("__EFMigrationsHistory", "administration")));
 
-        services.Configure<AdministrationRabbitMqOptions>(configuration.GetSection(AdministrationRabbitMqOptions.SectionName));
+        // Bind section "RabbitMq" rồi áp biến môi trường RABBITMQ_* (nhất quán với IntegrationMessaging
+        // và HealthCheck). Nếu không, options về mặc định localhost:15672 -> trong container gọi Management
+        // API sai host (Connection refused). Management API dùng cho tính năng Hàng đợi thư chết (DLQ).
+        services.Configure<AdministrationRabbitMqOptions>(options =>
+        {
+            configuration.GetSection(AdministrationRabbitMqOptions.SectionName).Bind(options);
+
+            options.Host = configuration["RABBITMQ_HOST"] ?? configuration["RabbitMq:Host"] ?? options.Host;
+            options.UserName = configuration["RABBITMQ_USER"] ?? configuration["RabbitMq:UserName"] ?? options.UserName;
+            options.Password = configuration["RABBITMQ_PASSWORD"] ?? configuration["RabbitMq:Password"] ?? options.Password;
+            options.VirtualHost = configuration["RABBITMQ_VHOST"] ?? configuration["RabbitMq:VirtualHost"] ?? options.VirtualHost;
+
+            var portValue = configuration["RABBITMQ_PORT"] ?? configuration["RabbitMq:Port"];
+            if (int.TryParse(portValue, out var port))
+            {
+                options.Port = port;
+            }
+
+            var managementPortValue = configuration["RABBITMQ_MANAGEMENT_PORT"] ?? configuration["RabbitMq:ManagementPort"];
+            if (int.TryParse(managementPortValue, out var managementPort))
+            {
+                options.ManagementPort = managementPort;
+            }
+        });
         services.AddHttpClient(nameof(RabbitMqDeadLetterQueueGateway));
         services.AddScoped<IDeadLetterQueueGateway, RabbitMqDeadLetterQueueGateway>();
         services.AddScoped<IAdministrationAuditLogWriter, AdministrationAuditLogWriter>();

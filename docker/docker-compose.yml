@@ -70,6 +70,13 @@ services:
       KC_HTTP_PORT: "8080"
       KC_HEALTH_ENABLED: "true"
       KC_HOSTNAME_STRICT: "false"
+      # Ghim frontend URL = URL trình duyệt dùng (localhost:8180) -> issuer token luôn là
+      # http://localhost:8180/realms/notification-system, bất kể truy cập qua cổng nào.
+      KC_HOSTNAME: ${KEYCLOAK_HOSTNAME:-http://localhost:8180}
+      # Backchannel động: endpoint token/JWKS trong discovery dựng theo host của request. Nhờ đó API
+      # trong container lấy discovery qua http://keycloak:8080 sẽ thấy jwks_uri = keycloak:8080 (gọi được),
+      # trong khi issuer vẫn là localhost:8180 (khớp token của trình duyệt). Giải quyết lệch issuer -> 401.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "8180:8080"
     volumes:
@@ -99,7 +106,10 @@ services:
       JWT_AUDIENCE: ${JWT_AUDIENCE:-notification-system-dev}
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-dev-only-change-this-signing-key-min-32-chars-000000}
       # Keycloak-mode (DEC-010/DEC-012): có Keycloak:Authority -> API validate RS256/JWKS theo realm.
-      Keycloak__Authority: ${KEYCLOAK_INTERNAL_AUTHORITY:-http://keycloak:8080/realms/notification-system}
+      # Authority = issuer trình duyệt thấy (localhost:8180) để ValidIssuer khớp token; MetadataAddress
+      # trỏ discovery nội bộ (keycloak:8080) để container lấy được metadata + JWKS. (DEC-023)
+      Keycloak__Authority: ${KEYCLOAK_AUTHORITY:-http://localhost:8180/realms/notification-system}
+      Keycloak__MetadataAddress: ${KEYCLOAK_METADATA_ADDRESS:-http://keycloak:8080/realms/notification-system/.well-known/openid-configuration}
       Keycloak__Audience: ${KEYCLOAK_AUDIENCE:-notification-system-api}
       Keycloak__RequireHttpsMetadata: ${KEYCLOAK_REQUIRE_HTTPS_METADATA:-false}
       RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
@@ -145,6 +155,32 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-no-reply@notification.local}
       SMTP_ENABLE_SSL: ${SMTP_ENABLE_SSL:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - notification-network
+
+  # Worker.Outbox: host generic chạy OutboxPublisherBackgroundService (đọc OutboxMessage từ DB,
+  # publish sang RabbitMQ). Tách biệt với service `worker` (NotificationWorker consume queue).
+  # Chỉ cần DB + RabbitMQ; không gửi email nên không cần cấu hình SMTP.
+  worker-outbox:
+    build:
+      context: ..
+      dockerfile: docker/worker-outbox.Dockerfile
+    container_name: notification-system-worker-outbox
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      DOTNET_ENVIRONMENT: ${DOTNET_ENVIRONMENT:-Development}
+      ConnectionStrings__Database: ${ConnectionStrings__Database:-Host=postgres;Port=5432;Database=${DB_NAME:-notification};Username=${DB_USER:-postgres};Password=${DB_PASSWORD:-postgres}}
+      RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
+      RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
     depends_on:
       postgres:
         condition: service_healthy
