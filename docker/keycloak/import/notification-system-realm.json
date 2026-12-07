@@ -85,6 +85,32 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "integration-client-orders",
+      "name": "IntegrationClient (orders) — confidential client, OAuth2 client credentials (service account)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "secret": "dev-integration-client-orders-secret-change-me",
+      "protocolMappers": [
+        {
+          "name": "notification-system-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "notification-system-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -92,6 +118,14 @@
       "username": "service-account-integration-client",
       "enabled": true,
       "serviceAccountClientId": "integration-client",
+      "realmRoles": [
+        "IntegrationClient"
+      ]
+    },
+    {
+      "username": "service-account-integration-client-orders",
+      "enabled": true,
+      "serviceAccountClientId": "integration-client-orders",
       "realmRoles": [
         "IntegrationClient"
       ]
