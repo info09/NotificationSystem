@@ -12,7 +12,7 @@ Hệ thống gửi thông báo Modular Monolith (.NET 10 + Angular AdminUI). H�
 - **RabbitMQ**: exchange/queue/DLQ cho luồng bất đồng bộ.
 - **Mailpit** (dev): SMTP test cho kênh Email.
 
-> **Lưu ý (Phase 14):** cơ chế xác thực nội bộ cũ (đăng nhập credential, phát `JWT` HS256, client credentials nội bộ, tự đặt lại mật khẩu) đã được thay bằng Keycloak. API hiện chạy **dual-mode** (DEC-012): có `Keycloak:Authority` → chế độ Keycloak (RS256/JWKS); không có → chế độ HS256 nội bộ (chuyển tiếp, sẽ gỡ ở ST-P14-08). Phần nội bộ còn lại trong backend được gỡ ở ST-P14-08.
+> **Lưu ý (Phase 14):** cơ chế xác thực nội bộ cũ (đăng nhập credential, phát `JWT` HS256, client credentials nội bộ, tự đặt lại mật khẩu) đã được thay bằng Keycloak và **code đã được gỡ ở ST-P14-08** (endpoint `/api/auth/*`, `/api/admin/users`; `UserAccount`/`IntegrationClientCredential`/`PasswordResetToken`; `JwtTokenIssuer` phát HS256; drop 3 bảng — DEC-019). API vẫn chạy **dual-mode** validate (DEC-012): có `Keycloak:Authority` → Keycloak (RS256/JWKS); không có → **chỉ còn nhánh VALIDATE HS256** cho giai đoạn chuyển tiếp/test — gỡ cùng đại tu test ở ST-P14-09.
 
 ## Chạy local bằng Docker Compose
 
@@ -102,7 +102,7 @@ flowchart LR
 - **AdminUI:** đăng nhập OIDC Authorization Code + PKCE (client `admin-ui`, public), đính kèm access token khi gọi `/api`, `Đăng xuất` = end-session Keycloak (thư viện `angular-auth-oidc-client`, DEC-014). Đã **gỡ** form đăng nhập credential + màn quên/đặt lại mật khẩu, và màn quản lý `UserAccount`/credential `IntegrationClient` (quản lý tại Keycloak Admin Console — DEC-016).
 - **`IntegrationClient`:** lấy access token qua **OAuth2 client credentials** của Service Account Keycloak (client `integration-client`, confidential); API chỉ validate (không phát/không proxy token — DEC-017). Cách lấy token: `docs/deploy.md §2.1`.
 - **`EndUser`:** xác thực qua Keycloak; định danh liên kết với subject (`sub`) Keycloak qua trường `EndUserProfile.KeycloakSubject` (DEC-018, xem mục 5).
-- **IdentityAccess module:** thu hẹp còn validate token Keycloak + ánh xạ roles + cung cấp caller context cho audit/correlation, và quản lý `EndUserProfile` (dữ liệu nghiệp vụ). Cơ chế nội bộ còn sót (endpoint `/api/auth/*`, `/api/admin/users`, HS256) sẽ gỡ ở ST-P14-08.
+- **IdentityAccess module:** sau ST-P14-08 chỉ còn validate token Keycloak + ánh xạ roles (`KeycloakRoleClaimsMapper`) + nhánh VALIDATE HS256 chuyển tiếp + caller context cho audit/correlation + RBAC, và quản lý `EndUserProfile` (dữ liệu nghiệp vụ). Đã **gỡ** endpoint `/api/auth/*`, `/api/admin/users` và toàn bộ `UserAccount`/`IntegrationClientCredential`/`PasswordResetToken`/`JwtTokenIssuer` (DEC-019).
 
 ### 2. Tạo & xử lý Thông báo
 

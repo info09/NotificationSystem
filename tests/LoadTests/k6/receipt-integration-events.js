@@ -10,6 +10,7 @@ const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 const ACCESS_TOKEN = __ENV.ACCESS_TOKEN || '';
 const CLIENT_ID = __ENV.CLIENT_ID || '';
 const CLIENT_SECRET = __ENV.CLIENT_SECRET || '';
+const KEYCLOAK_TOKEN_URL = __ENV.KEYCLOAK_TOKEN_URL || 'http://localhost:8180/realms/notification-system/protocol/openid-connect/token';
 const EVENT_TYPE = __ENV.EVENT_TYPE || 'OrderCreated';
 const VUS = Number(__ENV.VUS || 10);
 const DURATION = __ENV.DURATION || '1m';
@@ -88,11 +89,12 @@ function getClientCredentialsToken() {
     return '';
   }
 
+  // Lấy token trực tiếp từ Keycloak (OAuth2 client credentials) — endpoint token nội bộ đã gỡ ở ST-P14-08 (DEC-019).
   const response = http.post(
-    `${BASE_URL}/api/auth/client-credentials/token`,
-    JSON.stringify({ clientId: CLIENT_ID, clientSecret: CLIENT_SECRET }),
+    KEYCLOAK_TOKEN_URL,
+    { grant_type: 'client_credentials', client_id: CLIENT_ID, client_secret: CLIENT_SECRET },
     {
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       tags: { endpoint: 'client_credentials_token' },
     },
   );
@@ -102,7 +104,7 @@ function getClientCredentialsToken() {
   }
 
   const body = response.json();
-  return body.accessToken || body.AccessToken || '';
+  return body.access_token || '';
 }
 
 function uuid() {

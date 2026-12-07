@@ -82,12 +82,11 @@ public sealed class OpenApiDocumentE2ETests : IClassFixture<WebApplicationFactor
     {
         using var document = await GetDocumentAsync();
 
+        // Endpoint ẩn danh mẫu: root "/" (các endpoint /api/auth/* nội bộ đã gỡ ở ST-P14-08).
         var operation = document.RootElement
             .GetProperty("paths")
-            .GetProperty("/api/auth/login")
-            .GetProperty("post");
-
-        Assert.Equal("Login", operation.GetProperty("operationId").GetString());
+            .GetProperty("/")
+            .GetProperty("get");
 
         if (operation.TryGetProperty("security", out var security))
         {

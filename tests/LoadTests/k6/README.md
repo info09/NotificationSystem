@@ -15,9 +15,10 @@ Kịch bản kiểm thử tải/hiệu năng cho Notification System, bám NFR-0
 | Biến | Mặc định | Mô tả |
 |---|---:|---|
 | `BASE_URL` | `http://localhost:8080` | Base URL API |
-| `ACCESS_TOKEN` | rỗng | JWT Bearer dùng cho request tạo. Nếu rỗng, script dùng client credentials |
-| `CLIENT_ID` | rỗng | ClientId cho `POST /api/auth/client-credentials/token` |
-| `CLIENT_SECRET` | rỗng | ClientSecret cho client credentials |
+| `ACCESS_TOKEN` | rỗng | JWT Bearer dùng cho request tạo. Nếu rỗng, script lấy token qua client credentials của Keycloak |
+| `CLIENT_ID` | rỗng | ClientId của `Service Account` Keycloak (OAuth2 client credentials) — ví dụ `integration-client` |
+| `CLIENT_SECRET` | rỗng | ClientSecret của client Keycloak tương ứng |
+| `KEYCLOAK_TOKEN_URL` | `http://localhost:8180/realms/notification-system/protocol/openid-connect/token` | Token endpoint của `Realm` Keycloak (endpoint cấp token nội bộ `/api/auth/*` đã gỡ ở ST-P14-08/DEC-019) |
 | `READ_ACCESS_TOKEN` | rỗng | JWT có quyền `NotificationRead` để poll trạng thái. Nếu rỗng, dùng `ACCESS_TOKEN` |
 | `VUS` | `10` | Số virtual users |
 | `DURATION` | `1m` | Thời gian chạy sustained load |

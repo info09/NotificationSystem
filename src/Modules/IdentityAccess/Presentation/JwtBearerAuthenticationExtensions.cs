@@ -15,13 +15,13 @@ namespace IdentityAccess.Presentation;
 /// Hỗ trợ hai chế độ (DEC-010/DEC-012):
 /// - <b>Keycloak</b> (khi cấu hình <c>Keycloak:Authority</c>): validate token do Keycloak phát bằng
 ///   RS256 qua JWKS của realm, đúng issuer/audience.
-/// - <b>JWT nội bộ (HS256)</b>: giữ cho giai đoạn chuyển tiếp/môi trường chưa cấu hình Keycloak
-///   (sẽ gỡ ở ST-P14-08).
+/// - <b>JWT nội bộ (HS256)</b>: chỉ còn nhánh VALIDATE token cho giai đoạn chuyển tiếp/test (cơ chế
+///   phát token HS256 nội bộ đã gỡ ở ST-P14-08; nhánh validate này gỡ cùng việc đại tu test ở ST-P14-09).
 /// </summary>
 public static class JwtBearerAuthenticationExtensions
 {
     /// <summary>
-    /// Đăng ký xác thực JWT Bearer. Tự chọn chế độ Keycloak nếu đã cấu hình, ngược lại dùng JWT nội bộ (HS256).
+    /// Đăng ký xác thực JWT Bearer. Tự chọn chế độ Keycloak nếu đã cấu hình, ngược lại validate JWT nội bộ (HS256) — nhánh chuyển tiếp.
     /// </summary>
     /// <param name="services">Tập hợp dịch vụ của ứng dụng.</param>
     /// <param name="configuration">Cấu hình ứng dụng.</param>
@@ -96,7 +96,7 @@ public static class JwtBearerAuthenticationExtensions
     }
 
     /// <summary>
-    /// Cấu hình validate token JWT nội bộ (HS256) — giữ cho giai đoạn chuyển tiếp (gỡ ở ST-P14-08).
+    /// Cấu hình validate token JWT nội bộ (HS256) — nhánh chuyển tiếp (gỡ cùng đại tu test ở ST-P14-09).
     /// </summary>
     private static void ConfigureInternalHs256(JwtBearerOptions options, JwtOptions jwtOptions)
     {

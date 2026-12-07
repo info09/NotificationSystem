@@ -19,17 +19,10 @@ public static class IdentityAccessEndpointRouteBuilderExtensions
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        endpoints.MapGroup("/api/admin/users")
-            .WithTags("IdentityAccess")
-            .RequireAuthorization(RbacPolicies.SystemAdministrator)
-            .MapUserAccountEndpoints();
-
         endpoints.MapGroup("/api/admin/end-user-profiles")
             .WithTags("IdentityAccess")
             .RequireAuthorization(RbacPolicies.SystemAdministrator)
             .MapEndUserProfileEndpoints();
-
-        endpoints.MapAuthEndpoints();
 
         return endpoints;
     }

@@ -1,8 +1,5 @@
 ﻿using BuildingBlocks.Observability;
 using BuildingBlocks.Observability.DataContext;
-using IdentityAccess.Application.Abstractions;
-using IdentityAccess.Domain.IntegrationClientCredentials;
-using IdentityAccess.Domain.UserAccounts;
 using IdentityAccess.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -26,90 +23,6 @@ public class IdentityAccessModuleInitializer : IModuleInitializer
         if (env.IsDevelopment())
         {
             app.ApplyMigrations<IdentityAccessDbContext>();
-            SeedDevelopmentData(app);
-        }
-    }
-
-    /// <summary>
-    /// Seed dữ liệu phát triển mặc định cho module IdentityAccess.
-    /// </summary>
-    /// <param name="serviceProvider">Service provider của ứng dụng.</param>
-    private static void SeedDevelopmentData(IServiceProvider serviceProvider)
-    {
-        using var scope = serviceProvider.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<IdentityAccessDbContext>();
-        var hasher = scope.ServiceProvider.GetRequiredService<ICredentialHasher>();
-        var now = DateTime.UtcNow;
-        var changed = false;
-
-        var hasAdmin = dbContext.UserAccounts
-            .Any(x => x.Role == UserRole.SystemAdministrator && x.Status != UserAccountStatus.Deleted);
-
-        if (!hasAdmin)
-        {
-            dbContext.UserAccounts.Add(UserAccount.Create(
-                Guid.Parse("00000000-0000-0000-0000-000000000001"),
-                "admin",
-                "admin@local.dev",
-                "System Administrator",
-                UserRole.SystemAdministrator,
-                hasher.Hash("Admin@123"),
-                now));
-            changed = true;
-        }
-
-        var hasOperator = dbContext.UserAccounts
-            .Any(x => x.UserName == "operator");
-
-        if (!hasOperator)
-        {
-            dbContext.UserAccounts.Add(UserAccount.Create(
-                Guid.Parse("00000000-0000-0000-0000-000000000002"),
-                "operator",
-                "operator@local.dev",
-                "Business Operator",
-                UserRole.BusinessOperator,
-                hasher.Hash("Operator@123"),
-                now));
-            changed = true;
-        }
-
-        var integrationClientId = Guid.Parse("00000000-0000-0000-0000-000000000003");
-        var hasIntegrationClient = dbContext.UserAccounts
-            .Any(x => x.Id == integrationClientId);
-
-        if (!hasIntegrationClient)
-        {
-            dbContext.UserAccounts.Add(UserAccount.Create(
-                integrationClientId,
-                "integration-client",
-                "integration-client@local.dev",
-                "Integration Client",
-                UserRole.IntegrationClient,
-                null,
-                now));
-            changed = true;
-        }
-
-        const string devClientId = "dev-client-id";
-        var hasCredential = dbContext.IntegrationClientCredentials
-            .Any(x => x.ClientId == devClientId);
-
-        if (!hasCredential)
-        {
-            dbContext.IntegrationClientCredentials.Add(IntegrationClientCredential.Create(
-                Guid.Parse("00000000-0000-0000-0000-000000000101"),
-                integrationClientId,
-                devClientId,
-                hasher.Hash("dev-client-secret"),
-                null,
-                now));
-            changed = true;
-        }
-
-        if (changed)
-        {
-            dbContext.SaveChanges();
         }
     }
 

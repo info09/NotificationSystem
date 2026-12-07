@@ -109,17 +109,7 @@ public static class ModuleServiceCollectionExtensions
                 });
             });
 
-            options.AddPolicy("auth-strict", httpContext =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 10,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true
-                    }));
-
+            // Chính sách "auth-strict" (cho endpoint /api/auth/* nội bộ) đã gỡ cùng các endpoint đó ở ST-P14-08.
             options.AddPolicy("ingest", httpContext =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     httpContext.User.FindFirst("sub")?.Value

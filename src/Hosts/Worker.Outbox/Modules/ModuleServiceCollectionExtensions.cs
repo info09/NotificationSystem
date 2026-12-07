@@ -1,6 +1,7 @@
 ﻿using Administration.Presentation;
 using BuildingBlocks.Observability;
 using Delivery.Presentation;
+using IdentityAccess.Presentation;
 using IntegrationMessaging.Presentation;
 using Notification.Presentation;
 using TemplateConfiguration.Presentation;
@@ -33,6 +34,7 @@ public static class ModuleServiceCollectionExtensions
         // Danh sách các module initializer, gọi ConfigureServices cho mỗi module
         IModuleInitializer[] modules =
         [
+            new IdentityAccessModuleInitializer(),
             new AdministrationModuleInitializer(),
             new DeliveryModuleInitializer(),
             new IntegrationMessagingModuleInitializer(),

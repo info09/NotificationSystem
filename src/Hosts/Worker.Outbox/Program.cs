@@ -2,6 +2,8 @@ using BuildingBlocks.Observability;
 using BuildingBlocks.Observability.Logging;
 using BuildingBlocks.Observability.OpenTelemetry;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.FileProviders;
 using Worker.Outbox;
 using Worker.Outbox.Modules;
@@ -24,6 +26,12 @@ public partial class Program
         builder.AddOpenTelemetryObservability();
 
         builder.Services.AddModules(builder.Configuration);
+
+        // Module IdentityAccess đăng ký AddAuthorization (dùng chung cho Api), kéo theo AuthorizationPolicyCache
+        // phụ thuộc EndpointDataSource — vốn chỉ tồn tại ở web host có routing. Worker.Outbox là generic host
+        // (không phục vụ HTTP, không chạy middleware authorization) nên đăng ký một EndpointDataSource rỗng để DI
+        // dựng được (ValidateOnBuild ở Development). Dịch vụ này trơ với host này.
+        builder.Services.AddSingleton<EndpointDataSource>(new DefaultEndpointDataSource(Array.Empty<Endpoint>()));
 
         builder.Services.AddHostedService<OutboxPublisherBackgroundService>();
 
