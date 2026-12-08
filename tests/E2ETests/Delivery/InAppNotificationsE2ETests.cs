@@ -1,23 +1,18 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 using Delivery.Domain.InAppNotifications;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Domain;
 using IdentityAccess.Domain.EndUserProfiles;
 using IdentityAccess.Infrastructure.Persistence;
 using IntegrationMessaging.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using IntegrationTests.TestAuth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.IdentityModel.Tokens;
 using Notification.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
@@ -25,10 +20,6 @@ namespace E2ETests.Delivery;
 
 public sealed class InAppNotificationsE2ETests : IAsyncLifetime
 {
-    private const string Issuer = "e2e-issuer";
-    private const string Audience = "e2e-audience";
-    private const string SigningKey = "e2e-test-signing-key-min-32-chars-000001";
-
     private const string SubjectUser1 = "kc-sub-user-1";
     private const string ExternalUser1 = "ext-user-1";
     private const string SubjectUser2 = "kc-sub-user-2";
@@ -51,9 +42,7 @@ public sealed class InAppNotificationsE2ETests : IAsyncLifetime
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Database", _postgreSqlContainer.GetConnectionString());
-            builder.UseSetting("JWT_ISSUER", Issuer);
-            builder.UseSetting("JWT_AUDIENCE", Audience);
-            builder.UseSetting("JWT_SIGNING_KEY", SigningKey);
+            builder.UseTestAuthentication();
             builder.UseSetting("OpenTelemetry:Enabled", "true");
             builder.UseSetting("OpenTelemetry:Tracing:Enabled", "true");
             builder.UseSetting("OpenTelemetry:Metrics:Enabled", "true");
@@ -158,29 +147,8 @@ public sealed class InAppNotificationsE2ETests : IAsyncLifetime
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string url, string subject)
     {
         var request = new HttpRequestMessage(method, url);
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            JwtBearerDefaults.AuthenticationScheme,
-            CreateToken(subject));
+        request.AddTestAuth(RbacRoles.BusinessOperator, subject);
         return request;
-    }
-
-    private static string CreateToken(string subject)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: Issuer,
-            audience: Audience,
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, subject),
-                new Claim(ClaimTypes.Name, subject),
-                new Claim(ClaimTypes.Role, RbacRoles.BusinessOperator)
-            ],
-            expires: DateTime.UtcNow.AddMinutes(30),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     private sealed class AlwaysHealthyHealthCheck : IHealthCheck

@@ -6,22 +6,20 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
-using System.Text;
 
 namespace IdentityAccess.Presentation;
 
 /// <summary>
 /// Phương thức mở rộng cấu hình xác thực JWT Bearer cho module IdentityAccess.
-/// Hỗ trợ hai chế độ (DEC-010/DEC-012):
-/// - <b>Keycloak</b> (khi cấu hình <c>Keycloak:Authority</c>): validate token do Keycloak phát bằng
-///   RS256 qua JWKS của realm, đúng issuer/audience.
-/// - <b>JWT nội bộ (HS256)</b>: chỉ còn nhánh VALIDATE token cho giai đoạn chuyển tiếp/test (cơ chế
-///   phát token HS256 nội bộ đã gỡ ở ST-P14-08; nhánh validate này gỡ cùng việc đại tu test ở ST-P14-09).
+/// Chỉ còn một chế độ (DEC-010/DEC-025): <b>Keycloak</b> — validate token do Keycloak phát bằng RS256
+/// qua JWKS của realm, đúng issuer/audience. Cơ chế phát token HS256 nội bộ đã gỡ ở ST-P14-08; nhánh
+/// VALIDATE HS256 chuyển tiếp đã gỡ ở ST-P14-09 (DEC-025 — thay DEC-012 dual-mode).
 /// </summary>
 public static class JwtBearerAuthenticationExtensions
 {
     /// <summary>
-    /// Đăng ký xác thực JWT Bearer. Tự chọn chế độ Keycloak nếu đã cấu hình, ngược lại validate JWT nội bộ (HS256) — nhánh chuyển tiếp.
+    /// Đăng ký xác thực JWT Bearer theo chế độ Keycloak. Bắt buộc cấu hình <c>Keycloak:Authority</c>;
+    /// thiếu cấu hình sẽ ném lỗi rõ ràng (không còn fallback HS256 nội bộ).
     /// </summary>
     /// <param name="services">Tập hợp dịch vụ của ứng dụng.</param>
     /// <param name="configuration">Cấu hình ứng dụng.</param>
@@ -33,19 +31,12 @@ public static class JwtBearerAuthenticationExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var keycloakOptions = KeycloakAuthenticationOptions.FromConfiguration(configuration);
+        var keycloakOptions = KeycloakAuthenticationOptions.FromConfiguration(configuration)
+            ?? throw new InvalidOperationException(
+                "Keycloak authentication is not configured. Configure 'Keycloak:Authority' (DEC-010/DEC-025).");
 
-        var authenticationBuilder = services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme);
-
-        if (keycloakOptions is not null)
-        {
-            authenticationBuilder.AddJwtBearer(options => ConfigureKeycloak(options, keycloakOptions));
-        }
-        else
-        {
-            var jwtOptions = JwtOptions.FromConfiguration(configuration);
-            authenticationBuilder.AddJwtBearer(options => ConfigureInternalHs256(options, jwtOptions));
-        }
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options => ConfigureKeycloak(options, keycloakOptions));
 
         return services;
     }
@@ -96,29 +87,7 @@ public static class JwtBearerAuthenticationExtensions
     }
 
     /// <summary>
-    /// Cấu hình validate token JWT nội bộ (HS256) — nhánh chuyển tiếp (gỡ cùng đại tu test ở ST-P14-09).
-    /// </summary>
-    private static void ConfigureInternalHs256(JwtBearerOptions options, JwtOptions jwtOptions)
-    {
-        var signingKeyBytes = Encoding.UTF8.GetBytes(jwtOptions.SigningKey);
-
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwtOptions.Issuer,
-            ValidateAudience = true,
-            ValidAudience = jwtOptions.Audience,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(signingKeyBytes),
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromMinutes(1)
-        };
-
-        options.Events = BuildJwtBearerEvents();
-    }
-
-    /// <summary>
-    /// Sự kiện trả về ProblemDetails nhất quán cho 401/403 (dùng chung cho cả hai chế độ).
+    /// Sự kiện trả về ProblemDetails nhất quán cho 401/403.
     /// </summary>
     private static JwtBearerEvents BuildJwtBearerEvents()
     {

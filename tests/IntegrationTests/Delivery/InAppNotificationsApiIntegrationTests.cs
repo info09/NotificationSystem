@@ -1,22 +1,17 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 using Delivery.Domain.InAppNotifications;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Domain;
 using IdentityAccess.Domain.EndUserProfiles;
 using IdentityAccess.Infrastructure.Persistence;
 using IntegrationMessaging.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using IntegrationTests.TestAuth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 using Notification.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
@@ -24,10 +19,6 @@ namespace IntegrationTests.Delivery;
 
 public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
 {
-    private const string Issuer = "test-issuer";
-    private const string Audience = "test-audience";
-    private const string SigningKey = "integration-test-signing-key-min-32-chars-0001";
-
     // FR-25: EndUser xác thực qua Keycloak; token mang Định danh chủ thể Keycloak (sub).
     // Hồ sơ EndUserProfile liên kết sub → ExternalUserId; InAppNotification lưu theo ExternalUserId.
     private const string SubjectUser1 = "kc-sub-user-1";
@@ -47,9 +38,7 @@ public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Database", _postgreSqlContainer.GetConnectionString());
-            builder.UseSetting("JWT_ISSUER", Issuer);
-            builder.UseSetting("JWT_AUDIENCE", Audience);
-            builder.UseSetting("JWT_SIGNING_KEY", SigningKey);
+            builder.UseTestAuthentication();
         });
 
         using (var scope = _factory.Services.CreateScope())
@@ -209,29 +198,8 @@ public sealed class InAppNotificationsApiIntegrationTests : IAsyncLifetime
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string url, string subject)
     {
         var request = new HttpRequestMessage(method, url);
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            JwtBearerDefaults.AuthenticationScheme,
-            CreateToken(subject));
+        request.AddTestAuth(RbacRoles.BusinessOperator, subject);
         return request;
-    }
-
-    private static string CreateToken(string subject)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: Issuer,
-            audience: Audience,
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, subject),
-                new Claim(ClaimTypes.Name, subject),
-                new Claim(ClaimTypes.Role, RbacRoles.BusinessOperator)
-            ],
-            expires: DateTime.UtcNow.AddMinutes(30),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     private sealed record InAppNotificationResponsePayload(

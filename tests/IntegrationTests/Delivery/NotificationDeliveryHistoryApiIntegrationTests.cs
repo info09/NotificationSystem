@@ -1,18 +1,14 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
-using System.IdentityModel.Tokens.Jwt;
 using Delivery.Domain.DeliveryLogs;
 using Delivery.Infrastructure.Persistence;
 using IdentityAccess.Domain;
 using IntegrationMessaging.Infrastructure.Persistence;
+using IntegrationTests.TestAuth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 using Notification.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
@@ -23,10 +19,6 @@ namespace IntegrationTests.Delivery;
 /// </summary>
 public sealed class NotificationDeliveryHistoryApiIntegrationTests : IAsyncLifetime
 {
-    private const string Issuer = "test-issuer";
-    private const string Audience = "test-audience";
-    private const string SigningKey = "integration-test-signing-key-min-32-chars-0001";
-
     private readonly PostgreSqlContainer _postgreSqlContainer = TestcontainersConfiguration.CreatePostgreSqlBuilder().Build();
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
@@ -42,9 +34,7 @@ public sealed class NotificationDeliveryHistoryApiIntegrationTests : IAsyncLifet
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Database", _postgreSqlContainer.GetConnectionString());
-            builder.UseSetting("JWT_ISSUER", Issuer);
-            builder.UseSetting("JWT_AUDIENCE", Audience);
-            builder.UseSetting("JWT_SIGNING_KEY", SigningKey);
+            builder.UseTestAuthentication();
             builder.UseSetting("Delivery:RetentionDays", "90");
         });
 
@@ -134,23 +124,8 @@ public sealed class NotificationDeliveryHistoryApiIntegrationTests : IAsyncLifet
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string url, string role)
     {
         var request = new HttpRequestMessage(method, url);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken(role));
+        request.AddTestAuth(role, Guid.NewGuid().ToString());
         return request;
-    }
-
-    private static string CreateToken(string role)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var claims = new[]
-        {
-            new Claim(JwtRegisteredClaimNames.Sub, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, role)
-        };
-
-        var token = new JwtSecurityToken(Issuer, Audience, claims, expires: DateTime.UtcNow.AddMinutes(30), signingCredentials: credentials);
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     private sealed class DeliveryHistoryResponsePayload

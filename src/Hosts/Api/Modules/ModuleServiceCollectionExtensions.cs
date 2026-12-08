@@ -76,7 +76,19 @@ public static class ModuleServiceCollectionExtensions
             });
         });
 
-        // Rate Limiter
+        // Rate Limiter. Ngưỡng "ingest" đọc từ cấu hình (mặc định 6000 req/60s) để môi trường/test
+        // điều chỉnh được; test rate-limit hạ ngưỡng thấp để kích 429 (ST-P14-09).
+        var ingestPermitLimit = int.TryParse(
+            configuration["RATE_LIMIT_INGEST_PERMIT"] ?? configuration["RateLimiting:Ingest:PermitLimit"],
+            out var permit) && permit > 0
+            ? permit
+            : 6000;
+        var ingestWindowSeconds = int.TryParse(
+            configuration["RATE_LIMIT_INGEST_WINDOW_SECONDS"] ?? configuration["RateLimiting:Ingest:WindowSeconds"],
+            out var windowSeconds) && windowSeconds > 0
+            ? windowSeconds
+            : 60;
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -118,8 +130,8 @@ public static class ModuleServiceCollectionExtensions
                         ?? "unknown",
                     _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 6000,
-                        Window = TimeSpan.FromMinutes(1),
+                        PermitLimit = ingestPermitLimit,
+                        Window = TimeSpan.FromSeconds(ingestWindowSeconds),
                         QueueLimit = 0,
                         AutoReplenishment = true
                     }));

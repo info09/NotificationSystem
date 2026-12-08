@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using IntegrationTests.TestAuth;
 
 namespace IntegrationTests.Observability;
 
@@ -19,9 +20,7 @@ public sealed class HealthCheckEndpointIntegrationTests : IClassFixture<WebAppli
             builder.UseSetting(
                 "ConnectionStrings:Database",
                 "Host=localhost;Port=5432;Database=notification_test;Username=postgres;Password=postgres");
-            builder.UseSetting("JWT_ISSUER", "test-issuer");
-            builder.UseSetting("JWT_AUDIENCE", "test-audience");
-            builder.UseSetting("JWT_SIGNING_KEY", "integration-test-signing-key-min-32-chars-0001");
+            builder.UseTestAuthentication();
         });
     }
 

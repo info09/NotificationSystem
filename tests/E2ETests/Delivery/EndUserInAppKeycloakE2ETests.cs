@@ -1,14 +1,13 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Security.Cryptography;
 using Delivery.Domain.InAppNotifications;
 using Delivery.Infrastructure.Persistence;
+using E2ETests.Keycloak;
 using IdentityAccess.Domain.EndUserProfiles;
 using IdentityAccess.Infrastructure.Persistence;
 using IntegrationMessaging.Infrastructure.Persistence;
+using IntegrationTests.Keycloak;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -16,33 +15,24 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.IdentityModel.Protocols;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
 using Notification.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
 namespace E2ETests.Delivery;
 
 /// <summary>
-/// E2E luồng <c>EndUser</c> xác thực qua Keycloak (token RS256 mang <c>sub</c>) để truy xuất
-/// <c>InAppNotification</c> của mình (ST-P14-07, FR-25). <c>EndUserProfile</c> liên kết <c>sub</c> →
-/// <c>ExternalUserId</c>; API chạy chế độ Keycloak (validate RS256/JWKS/issuer/audience) và lọc in-app theo
-/// <c>ExternalUserId</c> đã phân giải; hồ sơ bị khóa → 403. Tự chứa: JWKS tĩnh (khóa RSA) thay Keycloak thật
-/// (test Keycloak thật thuộc ST-P14-09).
+/// E2E luồng <c>EndUser</c> xác thực qua Keycloak THẬT (Testcontainers, ST-P14-07/ST-P14-09, FR-25):
+/// token RS256 mang <c>sub</c> cố định của realm test; <c>EndUserProfile</c> liên kết <c>sub</c> →
+/// <c>ExternalUserId</c>; API chế độ Keycloak lọc in-app theo <c>ExternalUserId</c> đã phân giải, và
+/// trả 403 khi hồ sơ bị khóa.
 /// </summary>
+[Collection(E2ETests.Keycloak.KeycloakCollection.Name)]
 public sealed class EndUserInAppKeycloakE2ETests : IAsyncLifetime
 {
-    private const string Authority = "https://idp.e2e/realms/notification-system";
-    private const string Audience = "notification-system-api";
-    private const string KeyId = "e2e-enduser-rsa-key";
-
-    private const string SubjectUser = "kc-sub-end-user";
     private const string ExternalUser = "ext-end-user";
-    private const string LockedSubjectUser = "kc-sub-locked-user";
     private const string LockedExternalUser = "ext-locked-user";
 
-    private readonly RSA _rsa = RSA.Create(2048);
+    private readonly KeycloakTestcontainerFixture _keycloak;
     private readonly PostgreSqlContainer _postgreSqlContainer = new PostgreSqlBuilder()
         .WithImage("postgres:16")
         .WithDatabase("notification_test")
@@ -52,6 +42,11 @@ public sealed class EndUserInAppKeycloakE2ETests : IAsyncLifetime
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
 
+    public EndUserInAppKeycloakE2ETests(KeycloakTestcontainerFixture keycloak)
+    {
+        _keycloak = keycloak;
+    }
+
     public async Task InitializeAsync()
     {
         await _postgreSqlContainer.StartAsync();
@@ -60,8 +55,8 @@ public sealed class EndUserInAppKeycloakE2ETests : IAsyncLifetime
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Database", _postgreSqlContainer.GetConnectionString());
-            builder.UseSetting("Keycloak:Authority", Authority);
-            builder.UseSetting("Keycloak:Audience", Audience);
+            builder.UseSetting("Keycloak:Authority", _keycloak.Authority);
+            builder.UseSetting("Keycloak:Audience", KeycloakTestcontainerFixture.ApiAudience);
             builder.UseSetting("Keycloak:RequireHttpsMetadata", "false");
             builder.UseSetting("OpenTelemetry:Enabled", "true");
             builder.UseSetting("OpenTelemetry:Tracing:Enabled", "true");
@@ -69,14 +64,6 @@ public sealed class EndUserInAppKeycloakE2ETests : IAsyncLifetime
             builder.UseSetting("OpenTelemetry:Exporter:Console:Enabled", "false");
             builder.ConfigureTestServices(services =>
             {
-                services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-                {
-                    var configuration = new OpenIdConnectConfiguration { Issuer = Authority };
-                    configuration.SigningKeys.Add(new RsaSecurityKey(_rsa) { KeyId = KeyId });
-                    options.Configuration = configuration;
-                    options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
-                });
-
                 services.PostConfigure<HealthCheckServiceOptions>(options =>
                 {
                     options.Registrations.Clear();
@@ -105,20 +92,21 @@ public sealed class EndUserInAppKeycloakE2ETests : IAsyncLifetime
         _client.Dispose();
         await _factory.DisposeAsync();
         await _postgreSqlContainer.DisposeAsync();
-        _rsa.Dispose();
     }
 
     [Fact]
     public async Task GetInAppNotifications_WithKeycloakEndUserToken_ReturnsOwnItems()
     {
-        await SeedProfileAsync(ExternalUser, SubjectUser, locked: false);
+        await SeedProfileAsync(ExternalUser, KeycloakTestcontainerFixture.EndUserSubject, locked: false);
         var ownId = await SeedInAppAsync(ExternalUser, "Mine", "Content");
         await SeedInAppAsync("ext-someone-else", "Other", "Content");
 
+        var token = await _keycloak.GetPasswordTokenAsync(
+            KeycloakTestcontainerFixture.EndUserUsername,
+            KeycloakTestcontainerFixture.EndUserPassword);
+
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/in-app-notifications?page=1&pageSize=10");
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            JwtBearerDefaults.AuthenticationScheme,
-            CreateEndUserToken(SubjectUser));
+        request.Headers.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, token);
 
         var response = await _client.SendAsync(request);
 
@@ -132,13 +120,15 @@ public sealed class EndUserInAppKeycloakE2ETests : IAsyncLifetime
     [Fact]
     public async Task GetInAppNotifications_WithLockedEndUserProfile_ReturnsForbidden()
     {
-        await SeedProfileAsync(LockedExternalUser, LockedSubjectUser, locked: true);
+        await SeedProfileAsync(LockedExternalUser, KeycloakTestcontainerFixture.EndUserSubject, locked: true);
         await SeedInAppAsync(LockedExternalUser, "Mine", "Content");
 
+        var token = await _keycloak.GetPasswordTokenAsync(
+            KeycloakTestcontainerFixture.EndUserUsername,
+            KeycloakTestcontainerFixture.EndUserPassword);
+
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/in-app-notifications");
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            JwtBearerDefaults.AuthenticationScheme,
-            CreateEndUserToken(LockedSubjectUser));
+        request.Headers.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, token);
 
         var response = await _client.SendAsync(request);
 
@@ -168,23 +158,6 @@ public sealed class EndUserInAppKeycloakE2ETests : IAsyncLifetime
         dbContext.InAppNotifications.Add(entity);
         await dbContext.SaveChangesAsync();
         return entity.Id;
-    }
-
-    private string CreateEndUserToken(string subject)
-    {
-        var key = new RsaSecurityKey(_rsa) { KeyId = KeyId };
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256);
-
-        var now = DateTime.UtcNow;
-        var token = new JwtSecurityToken(
-            issuer: Authority,
-            audience: Audience,
-            claims: [new Claim(JwtRegisteredClaimNames.Sub, subject)],
-            notBefore: now,
-            expires: now.AddMinutes(10),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     private sealed class AlwaysHealthyHealthCheck : IHealthCheck

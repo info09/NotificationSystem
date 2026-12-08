@@ -7,18 +7,14 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 using Notification.Infrastructure.Persistence;
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 using TemplateConfiguration.Domain.IntegrationEventRoutes;
 using TemplateConfiguration.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
+using IntegrationTests.TestAuth;
 
 namespace IntegrationTests.IntegrationMessaging;
 
@@ -27,9 +23,6 @@ namespace IntegrationTests.IntegrationMessaging;
 /// </summary>
 public sealed class IntegrationEventApiIntegrationTests : IAsyncLifetime
 {
-    private const string Issuer = "test-issuer";
-    private const string Audience = "test-audience";
-    private const string SigningKey = "integration-test-signing-key-min-32-chars-0001";
 
     private readonly PostgreSqlContainer _postgreSqlContainer = TestcontainersConfiguration.CreatePostgreSqlBuilder().Build();
     private WebApplicationFactory<Program> _factory = null!;
@@ -46,9 +39,7 @@ public sealed class IntegrationEventApiIntegrationTests : IAsyncLifetime
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Database", _postgreSqlContainer.GetConnectionString());
-            builder.UseSetting("JWT_ISSUER", Issuer);
-            builder.UseSetting("JWT_AUDIENCE", Audience);
-            builder.UseSetting("JWT_SIGNING_KEY", SigningKey);
+            builder.UseTestAuthentication();
         });
 
         using (var scope = _factory.Services.CreateScope())
@@ -177,7 +168,7 @@ public sealed class IntegrationEventApiIntegrationTests : IAsyncLifetime
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string url, string role, string subject)
     {
         var request = new HttpRequestMessage(method, url);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken(role, subject));
+        request.AddTestAuth(role, subject);
         return request;
     }
 
@@ -186,24 +177,6 @@ public sealed class IntegrationEventApiIntegrationTests : IAsyncLifetime
         var request = CreateAuthorizedRequest(method, url, role, subject);
         request.Content = JsonContent.Create(body);
         return request;
-    }
-
-    private static string CreateToken(string role, string subject)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: Issuer,
-            audience: Audience,
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, subject),
-                new Claim(ClaimTypes.Role, role)
-            ],
-            expires: DateTime.UtcNow.AddMinutes(30),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     private sealed record ReceiveIntegrationEventRequestBody(

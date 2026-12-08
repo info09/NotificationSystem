@@ -1,29 +1,21 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 using IdentityAccess.Domain;
 using IntegrationMessaging.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.IdentityModel.Tokens;
 using Notification.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
+using IntegrationTests.TestAuth;
 
 namespace E2ETests.Notification;
 
 public sealed class CreateNotificationE2ETests : IAsyncLifetime
 {
-    private const string Issuer = "e2e-issuer";
-    private const string Audience = "e2e-audience";
-    private const string SigningKey = "e2e-test-signing-key-min-32-chars-000001";
 
     private readonly PostgreSqlContainer _postgreSqlContainer = new PostgreSqlBuilder()
         .WithImage("postgres:16")
@@ -42,9 +34,7 @@ public sealed class CreateNotificationE2ETests : IAsyncLifetime
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Database", _postgreSqlContainer.GetConnectionString());
-            builder.UseSetting("JWT_ISSUER", Issuer);
-            builder.UseSetting("JWT_AUDIENCE", Audience);
-            builder.UseSetting("JWT_SIGNING_KEY", SigningKey);
+            builder.UseTestAuthentication();
             builder.UseSetting("OpenTelemetry:Enabled", "true");
             builder.UseSetting("OpenTelemetry:Tracing:Enabled", "true");
             builder.UseSetting("OpenTelemetry:Metrics:Enabled", "true");
@@ -116,30 +106,9 @@ public sealed class CreateNotificationE2ETests : IAsyncLifetime
             })
         };
 
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            JwtBearerDefaults.AuthenticationScheme,
-            CreateToken(RbacRoles.IntegrationClient, subject));
+        request.AddTestAuth(RbacRoles.IntegrationClient, subject);
 
         return request;
-    }
-
-    private static string CreateToken(string role, string subject)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: Issuer,
-            audience: Audience,
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, subject),
-                new Claim(ClaimTypes.Name, subject),
-                new Claim(ClaimTypes.Role, role)
-            ],
-            expires: DateTime.UtcNow.AddMinutes(30),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     private sealed class AlwaysHealthyHealthCheck : IHealthCheck

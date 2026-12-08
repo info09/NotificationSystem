@@ -33,4 +33,10 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+
+  <!-- Realm test nạp vào Keycloak container (ST-P14-09). E2ETests dùng chung fixture nên đọc
+       resource này từ assembly IntegrationTests qua reflection; chỉ nhúng ở đây. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Keycloak\test-realm.json" />
+  </ItemGroup>
 </Project>

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using IntegrationTests.TestAuth;
 
 namespace E2ETests.Observability;
 
@@ -19,9 +20,7 @@ public sealed class HealthAndCorrelationE2ETests : IClassFixture<WebApplicationF
             builder.UseSetting(
                 "ConnectionStrings:Database",
                 "Host=localhost;Port=5432;Database=notification_test;Username=postgres;Password=postgres");
-            builder.UseSetting("JWT_ISSUER", "e2e-issuer");
-            builder.UseSetting("JWT_AUDIENCE", "e2e-audience");
-            builder.UseSetting("JWT_SIGNING_KEY", "e2e-test-signing-key-min-32-chars-000001");
+            builder.UseTestAuthentication();
             builder.UseSetting("OpenTelemetry:Enabled", "true");
             builder.UseSetting("OpenTelemetry:Tracing:Enabled", "true");
             builder.UseSetting("OpenTelemetry:Metrics:Enabled", "true");

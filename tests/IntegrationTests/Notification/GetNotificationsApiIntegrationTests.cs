@@ -1,18 +1,13 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 using IdentityAccess.Domain;
 using IntegrationMessaging.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using IntegrationTests.TestAuth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 using Notification.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
@@ -20,10 +15,6 @@ namespace IntegrationTests.Notification;
 
 public sealed class GetNotificationsApiIntegrationTests : IAsyncLifetime
 {
-    private const string Issuer = "test-issuer";
-    private const string Audience = "test-audience";
-    private const string SigningKey = "integration-test-signing-key-min-32-chars-0001";
-
     private readonly PostgreSqlContainer _postgreSqlContainer = TestcontainersConfiguration.CreatePostgreSqlBuilder().Build();
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
@@ -36,9 +27,7 @@ public sealed class GetNotificationsApiIntegrationTests : IAsyncLifetime
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Database", _postgreSqlContainer.GetConnectionString());
-            builder.UseSetting("JWT_ISSUER", Issuer);
-            builder.UseSetting("JWT_AUDIENCE", Audience);
-            builder.UseSetting("JWT_SIGNING_KEY", SigningKey);
+            builder.UseTestAuthentication();
         });
 
         using (var scope = _factory.Services.CreateScope())
@@ -234,9 +223,7 @@ public sealed class GetNotificationsApiIntegrationTests : IAsyncLifetime
                 notificationTemplateId = (Guid?)null
             })
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            JwtBearerDefaults.AuthenticationScheme,
-            CreateToken(RbacRoles.IntegrationClient, subject));
+        request.AddTestAuth(RbacRoles.IntegrationClient, subject);
 
         var response = await _client.SendAsync(request);
         Assert.True(
@@ -260,29 +247,8 @@ public sealed class GetNotificationsApiIntegrationTests : IAsyncLifetime
     private static HttpRequestMessage CreateAuthorizedGetRequest(string url, string role, string subject)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            JwtBearerDefaults.AuthenticationScheme,
-            CreateToken(role, subject));
+        request.AddTestAuth(role, subject);
         return request;
-    }
-
-    private static string CreateToken(string role, string subject)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: Issuer,
-            audience: Audience,
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, subject),
-                new Claim(ClaimTypes.Name, subject),
-                new Claim(ClaimTypes.Role, role)
-            ],
-            expires: DateTime.UtcNow.AddMinutes(30),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     private sealed record CreateNotificationResponsePayload(Guid NotificationId, string Status);

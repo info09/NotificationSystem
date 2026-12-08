@@ -1,42 +1,43 @@
 using BuildingBlocks.SharedKernel.Constants;
-using IdentityAccess.Domain;
 using IdentityAccess.Presentation;
+using IntegrationTests.Keycloak;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Protocols;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Claims;
-using System.Security.Cryptography;
 
 namespace IntegrationTests.IdentityAccess;
 
 /// <summary>
-/// Integration test ánh xạ realm/client roles của token Keycloak → vai trò nghiệp vụ RBAC áp vào
-/// policy hiện có (FR-24, DEC-013): token mang realm role được cấp/từ chối đúng theo policy;
-/// client role (resource_access) cũng được nhận; role lạ của Keycloak bị bỏ qua.
-/// Tự chứa: tiêm khóa RSA tĩnh thay cho gọi mạng tới Keycloak thật (test Keycloak thật thuộc ST-P14-09).
+/// Integration test ánh xạ realm/client roles của token Keycloak THẬT (Testcontainers, ST-P14-09)
+/// → vai trò nghiệp vụ RBAC áp vào policy hiện có (FR-24, DEC-013): token realm role được cấp/từ chối
+/// đúng policy; client credentials (service account mang realm role IntegrationClient) được nhận ở
+/// policy NotificationRead; token chỉ mang role mặc định của Keycloak (EndUser) bị từ chối policy quản trị.
 /// </summary>
+[Collection(KeycloakCollection.Name)]
 public sealed class KeycloakRbacRoleMappingIntegrationTests
 {
-    private const string Authority = "https://idp.test/realms/notification-system";
-    private const string Audience = "notification-system-api";
-    private const string KeyId = "test-rsa-key";
+    private readonly KeycloakTestcontainerFixture _keycloak;
+
+    public KeycloakRbacRoleMappingIntegrationTests(KeycloakTestcontainerFixture keycloak)
+    {
+        _keycloak = keycloak;
+    }
 
     [Fact]
     public async Task AdminOnlyEndpoint_WithSystemAdministratorRealmRole_ReturnsOk()
     {
-        using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        var token = await _keycloak.GetPasswordTokenAsync(
+            KeycloakTestcontainerFixture.SysAdminUsername,
+            KeycloakTestcontainerFixture.SysAdminPassword);
+
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest("/admin-only", CreateToken(rsa, realmRoles: [RbacRoles.SystemAdministrator]));
+        using var request = BuildRequest("/admin-only", token);
 
         var response = await client.SendAsync(request);
 
@@ -46,10 +47,13 @@ public sealed class KeycloakRbacRoleMappingIntegrationTests
     [Fact]
     public async Task AdminOnlyEndpoint_WithBusinessOperatorRealmRole_ReturnsForbidden()
     {
-        using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        var token = await _keycloak.GetPasswordTokenAsync(
+            KeycloakTestcontainerFixture.OperatorUsername,
+            KeycloakTestcontainerFixture.OperatorPassword);
+
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest("/admin-only", CreateToken(rsa, realmRoles: [RbacRoles.BusinessOperator]));
+        using var request = BuildRequest("/admin-only", token);
 
         var response = await client.SendAsync(request);
 
@@ -57,14 +61,13 @@ public sealed class KeycloakRbacRoleMappingIntegrationTests
     }
 
     [Fact]
-    public async Task NotificationReadEndpoint_WithIntegrationClientClientRole_ReturnsOk()
+    public async Task NotificationReadEndpoint_WithIntegrationClientRole_ReturnsOk()
     {
-        using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        var token = await _keycloak.GetClientCredentialsTokenAsync();
+
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest(
-            "/notification-read",
-            CreateToken(rsa, clientRoles: ("integration-client", [RbacRoles.IntegrationClient])));
+        using var request = BuildRequest("/notification-read", token);
 
         var response = await client.SendAsync(request);
 
@@ -74,10 +77,14 @@ public sealed class KeycloakRbacRoleMappingIntegrationTests
     [Fact]
     public async Task AdminOnlyEndpoint_WithOnlyKeycloakDefaultRoles_ReturnsForbidden()
     {
-        using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        // EndUser không có vai trò nghiệp vụ, chỉ các role mặc định của Keycloak ⇒ không khớp RbacRoles.
+        var token = await _keycloak.GetPasswordTokenAsync(
+            KeycloakTestcontainerFixture.EndUserUsername,
+            KeycloakTestcontainerFixture.EndUserPassword);
+
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest("/admin-only", CreateToken(rsa, realmRoles: ["offline_access", "uma_authorization"]));
+        using var request = BuildRequest("/admin-only", token);
 
         var response = await client.SendAsync(request);
 
@@ -87,12 +94,11 @@ public sealed class KeycloakRbacRoleMappingIntegrationTests
     [Fact]
     public async Task AdminOnlyEndpoint_WithIntegrationClientRole_ReturnsForbidden()
     {
-        using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        var token = await _keycloak.GetClientCredentialsTokenAsync();
+
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest(
-            "/admin-only",
-            CreateToken(rsa, clientRoles: ("integration-client", [RbacRoles.IntegrationClient])));
+        using var request = BuildRequest("/admin-only", token);
 
         var response = await client.SendAsync(request);
 
@@ -106,7 +112,7 @@ public sealed class KeycloakRbacRoleMappingIntegrationTests
         return request;
     }
 
-    private static async Task<WebApplication> CreateTestAppAsync(RSA rsa)
+    private async Task<WebApplication> CreateTestAppAsync()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -116,22 +122,13 @@ public sealed class KeycloakRbacRoleMappingIntegrationTests
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Keycloak:Authority"] = Authority,
-            ["Keycloak:Audience"] = Audience,
+            ["Keycloak:Authority"] = _keycloak.Authority,
+            ["Keycloak:Audience"] = KeycloakTestcontainerFixture.ApiAudience,
             ["Keycloak:RequireHttpsMetadata"] = "false"
         });
 
         builder.Services.AddIdentityAccessJwtBearerAuthentication(builder.Configuration);
         builder.Services.AddIdentityAccessRbacAuthorization();
-
-        // Tiêm cấu hình OIDC tĩnh (khóa công khai RSA) để không cần gọi mạng tới Keycloak thật.
-        builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-        {
-            var configuration = new OpenIdConnectConfiguration { Issuer = Authority };
-            configuration.SigningKeys.Add(new RsaSecurityKey(rsa) { KeyId = KeyId });
-            options.Configuration = configuration;
-            options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
-        });
 
         var app = builder.Build();
         app.UseAuthentication();
@@ -144,46 +141,5 @@ public sealed class KeycloakRbacRoleMappingIntegrationTests
 
         await app.StartAsync();
         return app;
-    }
-
-    private static string CreateToken(
-        RSA rsa,
-        string[]? realmRoles = null,
-        (string Client, string[] Roles)? clientRoles = null)
-    {
-        var key = new RsaSecurityKey(rsa) { KeyId = KeyId };
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256);
-
-        var claims = new List<Claim>
-        {
-            new(JwtRegisteredClaimNames.Sub, "keycloak-subject"),
-            new("preferred_username", "keycloak-user")
-        };
-
-        if (realmRoles is not null)
-        {
-            var rolesJson = "[" + string.Join(",", realmRoles.Select(role => $"\"{role}\"")) + "]";
-            claims.Add(new Claim("realm_access", $"{{\"roles\":{rolesJson}}}", JsonClaimValueTypes.Json));
-        }
-
-        if (clientRoles is { } client)
-        {
-            var rolesJson = "[" + string.Join(",", client.Roles.Select(role => $"\"{role}\"")) + "]";
-            claims.Add(new Claim(
-                "resource_access",
-                $"{{\"{client.Client}\":{{\"roles\":{rolesJson}}}}}",
-                JsonClaimValueTypes.Json));
-        }
-
-        var now = DateTime.UtcNow;
-        var token = new JwtSecurityToken(
-            issuer: Authority,
-            audience: Audience,
-            claims: claims,
-            notBefore: now,
-            expires: now.AddMinutes(10),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

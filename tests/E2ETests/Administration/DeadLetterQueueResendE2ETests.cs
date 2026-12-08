@@ -8,18 +8,15 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using Notification.Infrastructure.Persistence;
 using RabbitMQ.Client;
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
+using IntegrationTests.TestAuth;
 
 namespace E2ETests.Administration;
 
@@ -28,9 +25,6 @@ namespace E2ETests.Administration;
 /// </summary>
 public sealed class DeadLetterQueueResendE2ETests : IAsyncLifetime
 {
-    private const string Issuer = "test-issuer";
-    private const string Audience = "test-audience";
-    private const string SigningKey = "e2e-test-signing-key-min-32-chars-000001";
 
     private readonly PostgreSqlContainer _postgreSqlContainer = new PostgreSqlBuilder()
         .WithImage("postgres:16-alpine")
@@ -55,9 +49,7 @@ public sealed class DeadLetterQueueResendE2ETests : IAsyncLifetime
         {
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Database", _postgreSqlContainer.GetConnectionString());
-            builder.UseSetting("JWT_ISSUER", Issuer);
-            builder.UseSetting("JWT_AUDIENCE", Audience);
-            builder.UseSetting("JWT_SIGNING_KEY", SigningKey);
+            builder.UseTestAuthentication();
             builder.UseSetting("RabbitMq:Host", _rabbitMqContainer.Hostname);
             builder.UseSetting("RabbitMq:Port", _rabbitMqContainer.GetMappedPublicPort(5672).ToString());
             builder.UseSetting("RabbitMq:ManagementPort", _rabbitMqContainer.GetMappedPublicPort(15672).ToString());
@@ -269,7 +261,7 @@ public sealed class DeadLetterQueueResendE2ETests : IAsyncLifetime
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string url, string role, string subject)
     {
         var request = new HttpRequestMessage(method, url);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken(role, subject));
+        request.AddTestAuth(role, subject);
         return request;
     }
 
@@ -279,24 +271,4 @@ public sealed class DeadLetterQueueResendE2ETests : IAsyncLifetime
     /// <param name="role">Vai trò người dùng.</param>
     /// <param name="subject">Định danh người dùng.</param>
     /// <returns>Chuỗi JWT token.</returns>
-    private static string CreateToken(string role, string subject)
-    {
-        var claims = new[]
-        {
-            new Claim(JwtRegisteredClaimNames.Sub, subject),
-            new Claim(ClaimTypes.NameIdentifier, subject),
-            new Claim(ClaimTypes.Role, role)
-        };
-
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: Issuer,
-            audience: Audience,
-            claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(30),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
-    }
 }

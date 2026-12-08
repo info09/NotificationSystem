@@ -1,4 +1,5 @@
 using System.Net;
+using IntegrationTests.TestAuth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -16,9 +17,7 @@ public sealed class ApiObservabilityIntegrationTests : IClassFixture<WebApplicat
             builder.UseSetting(
                 "ConnectionStrings:Database",
                 "Host=localhost;Port=5432;Database=notification_test;Username=postgres;Password=postgres");
-            builder.UseSetting("JWT_ISSUER", "test-issuer");
-            builder.UseSetting("JWT_AUDIENCE", "test-audience");
-            builder.UseSetting("JWT_SIGNING_KEY", "integration-test-signing-key-min-32-chars-0001");
+            builder.UseTestAuthentication();
             builder.UseSetting("OpenTelemetry:Enabled", "true");
             builder.UseSetting("OpenTelemetry:Tracing:Enabled", "true");
             builder.UseSetting("OpenTelemetry:Metrics:Enabled", "true");

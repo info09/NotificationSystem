@@ -102,10 +102,7 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ASPNETCORE_URLS: ${ASPNETCORE_URLS:-http://+:8080}
       ConnectionStrings__Database: ${ConnectionStrings__Database:-Host=postgres;Port=5432;Database=${DB_NAME:-notification};Username=${DB_USER:-postgres};Password=${DB_PASSWORD:-postgres}}
-      JWT_ISSUER: ${JWT_ISSUER:-notification-system-dev}
-      JWT_AUDIENCE: ${JWT_AUDIENCE:-notification-system-dev}
-      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-dev-only-change-this-signing-key-min-32-chars-000000}
-      # Keycloak-mode (DEC-010/DEC-012): có Keycloak:Authority -> API validate RS256/JWKS theo realm.
+      # Xác thực CHỈ còn chế độ Keycloak (DEC-010/DEC-025): có Keycloak:Authority -> API validate RS256/JWKS theo realm.
       # Authority = issuer trình duyệt thấy (localhost:8180) để ValidIssuer khớp token; MetadataAddress
       # trỏ discovery nội bộ (keycloak:8080) để container lấy được metadata + JWKS. (DEC-023)
       Keycloak__Authority: ${KEYCLOAK_AUTHORITY:-http://localhost:8180/realms/notification-system}

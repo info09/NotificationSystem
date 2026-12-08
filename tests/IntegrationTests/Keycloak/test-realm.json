@@ -1,0 +1,142 @@
+{
+  "realm": "notification-system",
+  "displayName": "Notification System (test)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "SystemAdministrator",
+        "description": "Vai trò nghiệp vụ SystemAdministrator — ánh xạ sang RBAC của hệ thống."
+      },
+      {
+        "name": "BusinessOperator",
+        "description": "Vai trò nghiệp vụ BusinessOperator — ánh xạ sang RBAC của hệ thống."
+      },
+      {
+        "name": "IntegrationClient",
+        "description": "Vai trò nghiệp vụ IntegrationClient — ánh xạ sang RBAC của hệ thống."
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "integration-client",
+      "name": "IntegrationClient (test) — confidential client, client credentials (service account)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "secret": "test-integration-client-secret",
+      "protocolMappers": [
+        {
+          "name": "notification-system-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "notification-system-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "test-cli",
+      "name": "Test CLI — public client, direct access grants (password) để lấy token user headless trong test",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "notification-system-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "notification-system-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-integration-client",
+      "enabled": true,
+      "serviceAccountClientId": "integration-client",
+      "realmRoles": [
+        "IntegrationClient"
+      ]
+    },
+    {
+      "username": "sysadmin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "sysadmin@notification.test",
+      "firstName": "System",
+      "lastName": "Administrator",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test-sysadmin-pass-1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SystemAdministrator"
+      ]
+    },
+    {
+      "username": "operator",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "operator@notification.test",
+      "firstName": "Business",
+      "lastName": "Operator",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test-operator-pass-1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "BusinessOperator"
+      ]
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "username": "enduser",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "enduser@notification.test",
+      "firstName": "End",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test-enduser-pass-1",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

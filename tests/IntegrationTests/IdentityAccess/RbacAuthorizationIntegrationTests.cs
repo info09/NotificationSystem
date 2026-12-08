@@ -1,28 +1,25 @@
 using BuildingBlocks.SharedKernel.Constants;
 using IdentityAccess.Domain;
 using IdentityAccess.Presentation;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using IntegrationTests.TestAuth;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 
 namespace IntegrationTests.IdentityAccess;
 
+/// <summary>
+/// Integration test cho phân quyền RBAC ở tầng Presentation: policy theo vai trò trả về đúng
+/// 401/403/OK và endpoint ẩn danh cho qua. Dùng TestAuthHandler (ST-P14-09) để đóng dấu vai trò —
+/// việc validate token Keycloak thật được kiểm ở KeycloakJwtBearerIntegrationTests.
+/// </summary>
 public sealed class RbacAuthorizationIntegrationTests
 {
-    private const string Issuer = "test-issuer";
-    private const string Audience = "test-audience";
-    private const string SigningKey = "integration-test-signing-key-min-32-chars-0001";
-
     [Fact]
     public async Task ProtectedEndpoint_WithoutToken_ReturnsUnauthorizedProblemDetails()
     {
@@ -46,9 +43,7 @@ public sealed class RbacAuthorizationIntegrationTests
         await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/protected/system-admin");
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            JwtBearerDefaults.AuthenticationScheme,
-            CreateToken(RbacRoles.BusinessOperator));
+        request.AddTestAuth(RbacRoles.BusinessOperator, "test-user");
 
         var response = await client.SendAsync(request);
 
@@ -67,9 +62,7 @@ public sealed class RbacAuthorizationIntegrationTests
         await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/protected/system-admin");
-        request.Headers.Authorization = new AuthenticationHeaderValue(
-            JwtBearerDefaults.AuthenticationScheme,
-            CreateToken(RbacRoles.SystemAdministrator));
+        request.AddTestAuth(RbacRoles.SystemAdministrator, "test-user");
 
         var response = await client.SendAsync(request);
 
@@ -95,17 +88,12 @@ public sealed class RbacAuthorizationIntegrationTests
         });
 
         builder.WebHost.UseTestServer();
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["JWT_ISSUER"] = Issuer,
-            ["JWT_AUDIENCE"] = Audience,
-            ["JWT_SIGNING_KEY"] = SigningKey,
-            // Buộc chế độ JWT nội bộ (HS256) cho test này, độc lập với mọi cấu hình Keycloak lẫn vào
-            // content root ở môi trường Development (ví dụ appsettings.Development.json của Api, DEC-015).
-            ["Keycloak:Authority"] = ""
-        });
 
-        builder.Services.AddIdentityAccessJwtBearerAuthentication(builder.Configuration);
+        // Dùng TestAuthHandler làm scheme mặc định (ST-P14-09): kiểm RBAC policy độc lập với
+        // validate token Keycloak. 401 khi không có token, 403 sai vai trò, OK đúng vai trò.
+        builder.Services.AddAuthentication(TestAuthenticationHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(
+                TestAuthenticationHandler.SchemeName, static _ => { });
         builder.Services.AddIdentityAccessRbacAuthorization();
 
         var app = builder.Build();
@@ -120,24 +108,5 @@ public sealed class RbacAuthorizationIntegrationTests
 
         await app.StartAsync();
         return app;
-    }
-
-    private static string CreateToken(string role)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: Issuer,
-            audience: Audience,
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, "test-user"),
-                new Claim(ClaimTypes.Name, "test-user"),
-                new Claim(ClaimTypes.Role, role)
-            ],
-            expires: DateTime.UtcNow.AddMinutes(30),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

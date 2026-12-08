@@ -1,4 +1,5 @@
 using IdentityAccess.Presentation;
+using IntegrationTests.Keycloak;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -6,8 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Protocols;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
@@ -20,22 +19,25 @@ using System.Text;
 namespace IntegrationTests.IdentityAccess;
 
 /// <summary>
-/// Integration test xác thực token do Keycloak phát: validate RS256 qua khóa công khai (JWKS),
-/// đúng issuer/audience, kiểm tra hạn; từ chối HS256 và token sai issuer/audience (DEC-010/DEC-012, FR-23).
-/// Tự chứa: tiêm sẵn khóa RSA vào cấu hình JwtBearer thay cho việc gọi mạng tới Keycloak thật
-/// (test tích hợp với Keycloak thật thuộc ST-P14-09).
+/// Integration test xác thực token do Keycloak THẬT phát (Testcontainers, ST-P14-09): validate RS256
+/// qua JWKS của realm, đúng issuer/audience, kiểm hạn; từ chối HS256 và token không do Keycloak ký
+/// (sai issuer/audience/hết hạn) ⇒ 401 (DEC-010/DEC-025, FR-23). Token hợp lệ lấy trực tiếp từ realm
+/// test qua password grant; các token âm được tự ký bằng khóa NGOÀI Keycloak nên JWKS từ chối.
 /// </summary>
+[Collection(KeycloakCollection.Name)]
 public sealed class KeycloakJwtBearerIntegrationTests
 {
-    private const string Authority = "https://idp.test/realms/notification-system";
-    private const string Audience = "notification-system-api";
-    private const string KeyId = "test-rsa-key";
+    private readonly KeycloakTestcontainerFixture _keycloak;
+
+    public KeycloakJwtBearerIntegrationTests(KeycloakTestcontainerFixture keycloak)
+    {
+        _keycloak = keycloak;
+    }
 
     [Fact]
     public async Task ProtectedEndpoint_WithoutToken_ReturnsUnauthorizedProblemDetails()
     {
-        using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
 
         var response = await client.GetAsync("/protected");
@@ -50,12 +52,15 @@ public sealed class KeycloakJwtBearerIntegrationTests
     }
 
     [Fact]
-    public async Task ProtectedEndpoint_WithValidRs256Token_ReturnsOk()
+    public async Task ProtectedEndpoint_WithValidKeycloakToken_ReturnsOk()
     {
-        using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        var token = await _keycloak.GetPasswordTokenAsync(
+            KeycloakTestcontainerFixture.SysAdminUsername,
+            KeycloakTestcontainerFixture.SysAdminPassword);
+
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest(CreateRs256Token(rsa, Authority, Audience, DateTime.UtcNow.AddMinutes(10)));
+        using var request = BuildRequest(token);
 
         var response = await client.SendAsync(request);
 
@@ -66,9 +71,10 @@ public sealed class KeycloakJwtBearerIntegrationTests
     public async Task ProtectedEndpoint_WithWrongIssuer_ReturnsUnauthorized()
     {
         using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest(CreateRs256Token(rsa, "https://evil.test/realms/other", Audience, DateTime.UtcNow.AddMinutes(10)));
+        using var request = BuildRequest(CreateForeignRs256Token(
+            rsa, "https://evil.test/realms/other", KeycloakTestcontainerFixture.ApiAudience, DateTime.UtcNow.AddMinutes(10)));
 
         var response = await client.SendAsync(request);
 
@@ -79,9 +85,10 @@ public sealed class KeycloakJwtBearerIntegrationTests
     public async Task ProtectedEndpoint_WithWrongAudience_ReturnsUnauthorized()
     {
         using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest(CreateRs256Token(rsa, Authority, "wrong-audience", DateTime.UtcNow.AddMinutes(10)));
+        using var request = BuildRequest(CreateForeignRs256Token(
+            rsa, _keycloak.Authority, "wrong-audience", DateTime.UtcNow.AddMinutes(10)));
 
         var response = await client.SendAsync(request);
 
@@ -92,9 +99,10 @@ public sealed class KeycloakJwtBearerIntegrationTests
     public async Task ProtectedEndpoint_WithExpiredToken_ReturnsUnauthorized()
     {
         using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest(CreateRs256Token(rsa, Authority, Audience, DateTime.UtcNow.AddMinutes(-10)));
+        using var request = BuildRequest(CreateForeignRs256Token(
+            rsa, _keycloak.Authority, KeycloakTestcontainerFixture.ApiAudience, DateTime.UtcNow.AddMinutes(-10)));
 
         var response = await client.SendAsync(request);
 
@@ -104,10 +112,10 @@ public sealed class KeycloakJwtBearerIntegrationTests
     [Fact]
     public async Task ProtectedEndpoint_WithHs256Token_IsRejected()
     {
-        using var rsa = RSA.Create(2048);
-        await using var app = await CreateTestAppAsync(rsa);
+        await using var app = await CreateTestAppAsync();
         using var client = app.GetTestClient();
-        using var request = BuildRequest(CreateHs256Token(Authority, Audience));
+        using var request = BuildRequest(CreateHs256Token(
+            _keycloak.Authority, KeycloakTestcontainerFixture.ApiAudience));
 
         var response = await client.SendAsync(request);
 
@@ -122,7 +130,7 @@ public sealed class KeycloakJwtBearerIntegrationTests
         return request;
     }
 
-    private static async Task<WebApplication> CreateTestAppAsync(RSA rsa)
+    private async Task<WebApplication> CreateTestAppAsync()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -132,23 +140,14 @@ public sealed class KeycloakJwtBearerIntegrationTests
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Keycloak:Authority"] = Authority,
-            ["Keycloak:Audience"] = Audience,
+            // Trỏ thẳng tới Keycloak thật trong container: JwtBearer tự lấy OIDC metadata + JWKS.
+            ["Keycloak:Authority"] = _keycloak.Authority,
+            ["Keycloak:Audience"] = KeycloakTestcontainerFixture.ApiAudience,
             ["Keycloak:RequireHttpsMetadata"] = "false"
         });
 
         builder.Services.AddIdentityAccessJwtBearerAuthentication(builder.Configuration);
         builder.Services.AddAuthorization();
-
-        // Tiêm cấu hình OIDC tĩnh (khóa công khai RSA) để không cần gọi mạng tới Keycloak thật.
-        // Dùng StaticConfigurationManager để ghi đè ConfigurationManager mà JwtBearer tự tạo từ Authority.
-        builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-        {
-            var configuration = new OpenIdConnectConfiguration { Issuer = Authority };
-            configuration.SigningKeys.Add(new RsaSecurityKey(rsa) { KeyId = KeyId });
-            options.Configuration = configuration;
-            options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
-        });
 
         var app = builder.Build();
         app.UseAuthentication();
@@ -161,9 +160,10 @@ public sealed class KeycloakJwtBearerIntegrationTests
         return app;
     }
 
-    private static string CreateRs256Token(RSA rsa, string issuer, string audience, DateTime expires)
+    private static string CreateForeignRs256Token(RSA rsa, string issuer, string audience, DateTime expires)
     {
-        var key = new RsaSecurityKey(rsa) { KeyId = KeyId };
+        // Khóa RSA tự sinh, KHÔNG nằm trong JWKS của Keycloak ⇒ chữ ký không hợp lệ với realm thật.
+        var key = new RsaSecurityKey(rsa) { KeyId = "foreign-rsa-key" };
         var credentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256);
         var token = new JwtSecurityToken(
             issuer: issuer,

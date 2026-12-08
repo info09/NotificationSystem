@@ -5,6 +5,7 @@ using IntegrationMessaging.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using IntegrationTests.TestAuth;
 using Notification.Infrastructure.Persistence;
 using TemplateConfiguration.Infrastructure.Persistence;
 
@@ -22,9 +23,7 @@ public sealed class ApiPersistenceRegistrationIntegrationTests : IClassFixture<W
             builder.UseSetting(
                 "ConnectionStrings:Database",
                 "Host=localhost;Port=5432;Database=notification_test;Username=postgres;Password=postgres");
-            builder.UseSetting("JWT_ISSUER", "test-issuer");
-            builder.UseSetting("JWT_AUDIENCE", "test-audience");
-            builder.UseSetting("JWT_SIGNING_KEY", "integration-test-signing-key-min-32-chars-0001");
+            builder.UseTestAuthentication();
         });
     }
 

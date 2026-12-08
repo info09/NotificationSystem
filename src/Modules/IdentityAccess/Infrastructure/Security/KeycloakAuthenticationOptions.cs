@@ -4,8 +4,8 @@ namespace IdentityAccess.Infrastructure.Security;
 
 /// <summary>
 /// Tùy chọn cấu hình xác thực token do Keycloak (IdP) phát: validate RS256 qua JWKS của realm,
-/// đúng issuer/audience. Dùng cho chế độ Keycloak (DEC-010/DEC-012); khi không cấu hình,
-/// hệ thống giữ chế độ JWT nội bộ (HS256) trong giai đoạn chuyển tiếp tới ST-P14-08.
+/// đúng issuer/audience (DEC-010/DEC-025). Đây là chế độ xác thực DUY NHẤT; khi không cấu hình
+/// Authority, việc đăng ký JWT Bearer ném lỗi (nhánh HS256 nội bộ đã gỡ ở ST-P14-09).
 /// </summary>
 /// <param name="Authority">Authority/issuer của realm Keycloak (ví dụ http://keycloak:8080/realms/notification-system).</param>
 /// <param name="Audience">Audience bắt buộc trên token (nếu rỗng thì không validate audience).</param>
